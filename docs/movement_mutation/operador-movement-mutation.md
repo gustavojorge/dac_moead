@@ -120,7 +120,7 @@ A fundação de A está ocupada e não entra na lista. A lista pula para a próx
 A regra do k é uma adaptação nossa. Não conhecemos trabalho de WFLOP que defina o alcance da mutação dessa forma. A justificativa tem três partes:
 
 1. **O princípio vem do Tran.** No artigo, o alcance do movimento é limitado pela turbina vizinha. Mantemos esse princípio.
-2. **Trocamos a distância observada até a vizinha pela distância esperada.** A distância observada degenera quando não há distância mínima (seção 2.3). Para pontos distribuídos ao acaso com densidade ρ, a distância média ao vizinho mais próximo é 1 / (2√ρ) (Clark e Evans, 1954 [4]). Numa zona de área A_z com τ_z turbinas, ρ = τ_z / A_z.
+2. **Trocamos a distância observada até a vizinha pela distância esperada.** A distância observada degenera quando não há distância mínima (seção 2.3). Para pontos distribuídos ao acaso com densidade ρ, a distância média ao vizinho mais próximo é 1 / (2√ρ) (Clark e Evans, 1954 [2]). Numa zona de área A_z com τ_z turbinas, ρ = τ_z / A_z.
 3. **O k traduz essa escala em fundações.** Se as turbinas fossem espalhadas por igual, cada uma ficaria com a área A_z / τ_z, ou seja, com ⌊n_z / τ_z⌋ fundações. O raio do círculo com essa área é √(A_z / (π·τ_z)) = 1/√(πρ), cerca de 1,13 vez a distância de Clark e Evans. O passo da mutação fica, então, da ordem da distância esperada até a vizinha na densidade da instância.
 
 Para que o raio fosse exatamente o de Clark e Evans, bastaria usar k = ⌊(π/4) · n_z / τ_z⌋. Mantivemos n_z / τ_z, que é a parcela de fundações de cada turbina e foi a versão testada.
@@ -146,8 +146,8 @@ O que dá para defender: o alcance não depende do layout atual, nenhum número 
 
 | Candidata | Fonte | Por que não foi escolhida |
 |---|---|---|
-| Gaussiana com σ = 100 m | Da Silva et al. (2025), [da_silva.pdf](da_silva.pdf) e [descrição](operador-gaussian-mutation-dasilva.md) | O σ foi escolhido por busca em grade (50, 100 ou 150 m) num problema mono-objetivo e contínuo, com rotor de 130 m. No nosso grid de 160 m, a turbina quase sempre anda 1 fundação. O artigo afirma que a mutação gaussiana é melhor que a padrão, mas não compara as duas. |
-| BlockCopy Mutation | Mayo e Zheng (2015), [mayo_zheng.pdf](mayo_zheng.pdf) e [descrição](operador-blockcopy-mutation.md) | Mexe num bloco inteiro e repara o resto, então não é local. Sobrepõe-se ao BlockCopy Crossover, que já está implementado. |
+| Gaussiana com σ = 100 m | Da Silva et al. (2025), *IEEE Access* 13, https://doi.org/10.1109/ACCESS.2025.3614516 | O σ foi escolhido por busca em grade (50, 100 ou 150 m) num problema mono-objetivo e contínuo, com rotor de 130 m. No nosso grid de 160 m, a turbina quase sempre anda 1 fundação. O artigo afirma que a mutação gaussiana é melhor que a padrão, mas não compara as duas. |
+| BlockCopy Mutation | Mayo e Zheng (2015), base do [BlockCopy Crossover](../block_copy_crossover/operador-blockcopy-crossover.md) | Mexe num bloco inteiro e repara o resto, então não é local. Sobrepõe-se ao BlockCopy Crossover, que já está implementado. |
 | Movement com raio até a vizinha (`nn`) | Tran et al. (2013), mais próxima do artigo | Falhou nos layouts evoluídos (seção 2.3). |
 
 ### 5.2 Experimento: cada mutação sozinha
@@ -297,11 +297,7 @@ Em cada solução final, foram verificados o número de turbinas por zona, a con
 
 **[1]** R. Tran, J. Wu, C. Denison, T. Ackling, M. Wagner, F. Neumann. *Fast and effective multi-objective optimisation of wind turbine placement*. Proceedings of the 15th Annual Conference on Genetic and Evolutionary Computation (GECCO 2013), pp. 1381–1388. https://doi.org/10.1145/2463372.2463541. **Fonte do operador** (seção 3.1, Algoritmo 2). PDF: [tran.pdf](tran.pdf).
 
-**[2]** I. F. da Silva, T. B. Lazzarin, L. Schmitz, A. R. Panisson. *Genetic Algorithm-Based Optimization Framework for Offshore Wind Farm Layout Design*. IEEE Access, vol. 13, pp. 170081–170094, 2025. https://doi.org/10.1109/ACCESS.2025.3614516. Alternativa comparada (seção 5). PDF: [da_silva.pdf](da_silva.pdf).
-
-**[3]** M. Mayo, C. Zheng. *BlockCopy-based operators for evolving efficient wind farm layouts*. IEEE, 2015. Alternativa considerada (seção 5). PDF: [mayo_zheng.pdf](mayo_zheng.pdf).
-
-**[4]** P. J. Clark, F. C. Evans. *Distance to nearest neighbor as a measure of spatial relationships in populations*. Ecology, vol. 35, no. 4, pp. 445–453, 1954. Base da escala do alcance (seção 4). O DOI (provavelmente 10.2307/1931034) precisa ser confirmado antes de citar.
+**[2]** P. J. Clark, F. C. Evans. *Distance to nearest neighbor as a measure of spatial relationships in populations*. Ecology, vol. 35, no. 4, pp. 445–453, 1954. Base da escala do alcance (seção 4). O DOI (provavelmente 10.2307/1931034) precisa ser confirmado antes de citar.
 
 ```bibtex
 @inproceedings{tran2013fast,

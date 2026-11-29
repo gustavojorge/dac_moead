@@ -380,9 +380,7 @@ A potência gerada por cada turbina móvel é guardada em `Turbine::generated_po
 2. Sorteia uma turbina da zona.
 3. Move a turbina para uma fundação livre sorteada entre as k fundações livres mais próximas dela.
 
-O k vem da instância, então não há hiperparâmetro novo, e a mutação sempre move a turbina. O passo mediano fica em torno de 0,5 a 0,7 km, contra 3 a 7 km da `random`. Detalhes em [docs/third_mutation](docs/third_mutation/operador-movement-mutation.md).
-
-`mutationElisama.cpp` e `mutationFeature.cpp` são variantes antigas (usadas na extração de metafeatures) e não são compiladas.
+O k vem da instância, então não há hiperparâmetro novo, e a mutação sempre move a turbina. O passo mediano fica em torno de 0,5 a 0,7 km, contra 3 a 7 km da `random`. Detalhes em [docs/movement_mutation](docs/movement_mutation/operador-movement-mutation.md).
 
 ---
 

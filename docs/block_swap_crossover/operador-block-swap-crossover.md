@@ -212,7 +212,7 @@ O operador deve ser apresentado como uma **estratégia de variação informada p
 
 ## 9. Referências
 
-**[1]** R. Tran, J. Wu, C. Denison, T. Ackling, M. Wagner, F. Neumann. *Fast and effective multi-objective optimisation of wind turbine placement*. In: Proceedings of the 15th Annual Conference on Genetic and Evolutionary Computation (GECCO '13), Amsterdã, 2013, pp. 1381–1388. DOI: [10.1145/2463372.2463541](https://doi.org/10.1145/2463372.2463541). **Fonte do operador** (seção 3.2 e Algoritmo 3). PDF: [crossover1_tran.pdf](crossover1_tran.pdf).
+**[1]** R. Tran, J. Wu, C. Denison, T. Ackling, M. Wagner, F. Neumann. *Fast and effective multi-objective optimisation of wind turbine placement*. In: Proceedings of the 15th Annual Conference on Genetic and Evolutionary Computation (GECCO '13), Amsterdã, 2013, pp. 1381–1388. DOI: [10.1145/2463372.2463541](https://doi.org/10.1145/2463372.2463541). **Fonte do operador** (seção 3.2 e Algoritmo 3). PDF: [tran.pdf](tran.pdf).
 
 **[2]** W. Li, E. Özcan, R. John. *Multi-objective evolutionary algorithms and hyper-heuristics for wind farm layout optimisation*. Renewable Energy, v. 105, pp. 473–482, 2017. DOI: [10.1016/j.renene.2016.12.022](https://doi.org/10.1016/j.renene.2016.12.022). Reutiliza os operadores de [1] (fonte secundária). PDF: [crossover1.pdf](crossover1.pdf).
 
