@@ -98,7 +98,7 @@ Adaptada da *relocation of the worst turbines* do AGA de **Ju e Liu (Applied Ene
 3. Escolhe a pior turbina da zona: a de fundação mais cara (custo) ou a de menor potência gerada com wake (potência). Se a pior em potência não sofrer wake, o foco passa para o custo.
 4. Move essa turbina para uma fundação livre sorteada na mesma zona, mantendo o id.
 
-A potência de cada turbina móvel fica em `Turbine::generated_power` depois do `calculate_power`, então achar a pior turbina não custa avaliação extra. Isso exige que a solução de entrada esteja avaliada, o que vale para os filhos do MOEA/D: ou vieram de um crossover avaliado, ou são cópias de pais avaliados. Especificação completa: [docs/worst_turbine_mutation](../worst_turbine_mutation/operador-worst-turbine-mutation.md).
+A potência de cada turbina móvel fica em `Turbine::generated_power` depois do `calculate_power`, então achar a pior turbina não custa avaliação extra. Isso exige que a solução de entrada esteja avaliada, o que vale para os filhos do MOEA/D: ou vieram de um crossover avaliado, ou são cópias de pais avaliados. Especificação completa: [worst_turbine_mutation/](worst_turbine_mutation/operador-worst-turbine-mutation.md).
 
 O "wake-deficit relocation" é este operador no foco em potência: a pior turbina em potência é a que mais sofre déficit de velocidade, porque todas as móveis têm a mesma curva.
 

@@ -2,7 +2,7 @@
 
 Este documento descreve o operador de mutação **Worst Turbine Mutation**: o que Ju e Liu propuseram, como o operador foi adaptado ao nosso problema biobjetivo e como foi implementado neste repositório.
 
-Implementação: [worst_turbine_mutation.cpp](../../src/moead/src/global_modules/genetic_operators/mutation/worst_turbine_mutation.cpp).
+Implementação: [worst_turbine_mutation.cpp](../../../src/moead/src/global_modules/genetic_operators/mutation/worst_turbine_mutation.cpp).
 
 > **Base bibliográfica.** O operador é baseado na **"relocation of the worst turbines" do algoritmo AGA de Ju e Liu (2019) [1]**, seções 3.3 (passo 4) e 6. O que foi mantido do artigo e o que foi adaptado ao nosso problema está na seção 2, e a referência completa está na seção 8.
 

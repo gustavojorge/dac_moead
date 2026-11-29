@@ -48,7 +48,7 @@ O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `da
 | [docs/cec_cold_start/roadmap_cec_drl_operators.md](docs/cec_cold_start/roadmap_cec_drl_operators.md) | MDP (estado, ação, recompensa), Dual-Agent, protocolo de ablação e roadmap técnico |
 | [docs/discussao_reuniao.md](docs/discussao_reuniao.md) | Pontos em discussão: contagem de filhos idênticos e hiperparâmetros do Block Swap |
 
-**Especificações dos operadores:** [Block Swap](docs/operadores_geneticos/block_swap_crossover/operador-block-swap-crossover.md) · [BlockCopy](docs/operadores_geneticos/block_copy_crossover/operador-blockcopy-crossover.md) · [Worst Turbine Mutation](docs/worst_turbine_mutation/operador-worst-turbine-mutation.md) · [Movement Mutation](docs/operadores_geneticos/movement_mutation/operador-movement-mutation.md)
+**Especificações dos operadores:** [Block Swap](docs/operadores_geneticos/block_swap_crossover/operador-block-swap-crossover.md) · [BlockCopy](docs/operadores_geneticos/block_copy_crossover/operador-blockcopy-crossover.md) · [Worst Turbine Mutation](docs/operadores_geneticos/worst_turbine_mutation/operador-worst-turbine-mutation.md) · [Movement Mutation](docs/operadores_geneticos/movement_mutation/operador-movement-mutation.md)
 
 ---
 
