@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guia para trabalhar neste repositório. Detalhes completos do algoritmo, da modelagem e dos hiperparâmetros estão no [README.md](README.md).
+Guia para trabalhar neste repositório. Detalhes completos do algoritmo, da modelagem e dos hiperparâmetros estão em [docs/](docs/) (índice no [README.md](README.md)); o plano da fase DRL está em [docs/cec_cold_start/roadmap_cec_drl_operators.md](docs/cec_cold_start/roadmap_cec_drl_operators.md).
 
 ## O que é
 
@@ -58,7 +58,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 - Tchebycheff sem normalização (custo ~10⁷ vs potência ~10⁶).
 - Sementes não reprodutíveis (`srand(time(nullptr))`, `random_device`).
 
-A lista completa está na seção "Problemas conhecidos" do README.
+A lista completa está em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md).
 
 ## Estilo de código
 

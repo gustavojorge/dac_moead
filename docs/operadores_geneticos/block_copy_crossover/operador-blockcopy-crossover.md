@@ -2,7 +2,7 @@
 
 Este documento descreve o operador **BlockCopy Crossover** como foi implementado neste repositório: de onde ele vem, o que mudou na adaptação, as decisões tomadas e como ele foi validado.
 
-Implementação: [block_copy_crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/block_copy_crossover.cpp).
+Implementação: [block_copy_crossover.cpp](../../../src/moead/src/global_modules/genetic_operators/crossover/block_copy_crossover.cpp).
 
 > **Base bibliográfica.** O operador é baseado no **BlockCopy Crossover de Mayo e Zheng [1]**, seção III (III.A e III.B), cujo PDF é [mayo_zheng.pdf](mayo_zheng.pdf). Nenhuma outra fonte foi usada para o operador. O que foi mantido do artigo e o que foi adaptado ao nosso problema está na seção 1.2, e a referência completa está na seção 9.
 
@@ -53,7 +53,7 @@ O operador do artigo:
 - **Zonas:** o operador é aplicado zona por zona, cada uma com sua origem e seu destino, e nenhuma turbina troca de zona.
 - **Dois filhos por cruzamento:** o MOEA/D chama `crossover(A, B)` e `crossover(B, A)`, como nos outros operadores. O artigo gera um filho.
 - **Probabilidade de crossover:** a do MOEA/D (0,5).
-- **Filho idêntico à base:** devolvido sem avaliar e sem contar, como no Block Swap. A decisão está em discussão em [discussao_reuniao.md](../discussao_reuniao.md).
+- **Filho idêntico à base:** devolvido sem avaliar e sem contar, como no Block Swap. A decisão está em discussão em [discussao_reuniao.md](../../discussao_reuniao.md).
 
 ### 1.3 O que o artigo mostra e o que não mostra
 
@@ -143,7 +143,7 @@ Neste exemplo:
 | Zonas | Tratadas de forma independente | Nenhuma turbina troca de zona, e cada zona termina com exatamente τ_z turbinas. |
 | Ids das turbinas | Um único contador para o filho inteiro, a partir de `fixd.size()` | O wake ignora pares de turbinas com o mesmo id. |
 | Atributos das turbinas | Copiados do pai (diâmetro, altura, Ct, potência, zona) | Só a fundação, as coordenadas e o id mudam. |
-| Filho igual à base | Devolvido sem avaliação | Mesma regra do Block Swap; em discussão em [discussao_reuniao.md](../discussao_reuniao.md). |
+| Filho igual à base | Devolvido sem avaliação | Mesma regra do Block Swap; em discussão em [discussao_reuniao.md](../../discussao_reuniao.md). |
 | Escolha do operador | 5º argumento da linha de comando, `blockcopy` | Os três crossovers rodam no mesmo binário. Um valor inválido encerra com erro. |
 
 ---

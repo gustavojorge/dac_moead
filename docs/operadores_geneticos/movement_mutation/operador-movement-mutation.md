@@ -2,7 +2,7 @@
 
 Este documento descreve o operador **Movement Mutation** como foi implementado neste repositório: de onde ele vem, o que mudou na adaptação, as decisões tomadas, as alternativas comparadas e como ele foi validado.
 
-Implementação: [movement_mutation.cpp](../../src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp).
+Implementação: [movement_mutation.cpp](../../../src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp).
 
 > **Base bibliográfica.** O operador é baseado na **Movement Mutation de Tran et al. (2013) [1]**, seção 3.1 e Algoritmo 2, cujo PDF é [tran.pdf](tran.pdf). É o mesmo artigo do Block Swap Crossover. O que foi mantido do artigo e o que foi adaptado está na seção 2, e a referência completa está na seção 11.
 
@@ -82,7 +82,7 @@ Com a regra do k, o alcance depende só da instância. A turbina colada anda o m
 
 ## 3. Algoritmo
 
-Interface: `void movement_mutation(Solution &solution)`. Ela altera a solução no lugar, avalia e conta, como o [mutation.cpp](../../src/moead/src/global_modules/genetic_operators/mutation/mutation.cpp). No MOEA/D, é chamada nos dois filhos, como as outras mutações.
+Interface: `void movement_mutation(Solution &solution)`. Ela altera a solução no lugar, avalia e conta, como o [mutation.cpp](../../../src/moead/src/global_modules/genetic_operators/mutation/mutation.cpp). No MOEA/D, é chamada nos dois filhos, como as outras mutações.
 
 1. **Zona:** sorteia uma zona z com τ_z turbinas e n_z fundações. Se não houver turbina ou fundação livre, a solução fica como está.
 2. **k:** `k = min(⌊n_z / τ_z⌋, n_z − τ_z)`. O segundo termo só pesa numa zona com uma turbina, em que há menos de n_z fundações livres.
@@ -243,12 +243,12 @@ Com uma proporção fixa, não houve ganho significativo. A complementaridade, s
 
 | Arquivo | Mudança |
 |---|---|
-| [movement_mutation.cpp](../../src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp) | Operador (novo) |
-| [movement_mutation.h](../../src/moead/headers/global_modules/genetic_operators/movement_mutation.h) | Header (novo) |
-| [Makefile](../../src/moead/Makefile) | Novo arquivo em `SRC_FILES` |
-| [main.cpp](../../src/moead/main.cpp) | Aceita `movement` no 6º argumento |
-| [headers/main.h](../../src/moead/headers/main.h) | Include do header |
-| [moead.cpp](../../src/moead/src/metaheuristics/moead/moead.cpp) | Chama `movement_mutation` quando `mutation_type == "movement"` |
+| [movement_mutation.cpp](../../../src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp) | Operador (novo) |
+| [movement_mutation.h](../../../src/moead/headers/global_modules/genetic_operators/movement_mutation.h) | Header (novo) |
+| [Makefile](../../../src/moead/Makefile) | Novo arquivo em `SRC_FILES` |
+| [main.cpp](../../../src/moead/main.cpp) | Aceita `movement` no 6º argumento |
+| [headers/main.h](../../../src/moead/headers/main.h) | Include do header |
+| [moead.cpp](../../../src/moead/src/metaheuristics/moead/moead.cpp) | Chama `movement_mutation` quando `mutation_type == "movement"` |
 
 ### 8.2 Uso
 

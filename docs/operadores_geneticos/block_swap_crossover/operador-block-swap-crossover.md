@@ -2,7 +2,7 @@
 
 Este documento descreve o operador **Block Swap Crossover** como foi implementado neste repositório: de onde ele vem, o que mudou na adaptação, as decisões tomadas e como ele foi validado.
 
-Implementação: [block_swap_crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/block_swap_crossover.cpp).
+Implementação: [block_swap_crossover.cpp](../../../src/moead/src/global_modules/genetic_operators/crossover/block_swap_crossover.cpp).
 
 > **Base bibliográfica.** O operador é baseado no **Block Swap Crossover de Tran et al. (GECCO 2013) [1]**, seção 3.2 e Algoritmo 3. Li, Özcan e John (2017) [2] reutilizam o operador do Tran e entram como fonte secundária. O que foi mantido do artigo e o que foi adaptado ao nosso problema está na seção 1.2, e as referências completas estão na seção 9.
 
@@ -47,7 +47,7 @@ O filho 2 é gerado da mesma forma, trocando os papéis dos pais. No artigo, o c
 - **Fundações discretas e zonas:** as turbinas ficam na fundação que tinham no pai, e o operador é aplicado zona por zona, cada uma com o seu retângulo.
 - **Posição e tamanho do retângulo:** centrado numa turbina do doador, com largura e altura entre 10% e 50% das dimensões da zona. Os valores são nossos e ainda não foram calibrados.
 - **Probabilidade de crossover:** a do MOEA/D (0,5), e não os 0,3 do artigo.
-- **Filho idêntico à base:** devolvido sem avaliar e sem contar. É uma decisão nossa, em discussão em [discussao_reuniao.md](../discussao_reuniao.md).
+- **Filho idêntico à base:** devolvido sem avaliar e sem contar. É uma decisão nossa, em discussão em [discussao_reuniao.md](../../discussao_reuniao.md).
 
 ### 1.3 Li, Özcan e John (2017), fonte secundária [2]
 
@@ -63,7 +63,7 @@ O filho 2 é gerado da mesma forma, trocando os papéis dos pais. No artigo, o c
 
 ## 2. O crossover atual (`onepoint`) já é espacial
 
-O crossover padrão do repositório ([crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/crossover.cpp)), para cada zona:
+O crossover padrão do repositório ([crossover.cpp](../../../src/moead/src/global_modules/genetic_operators/crossover/crossover.cpp)), para cada zona:
 
 1. sorteia um corte `c` sobre os índices `p` das fundações;
 2. copia do pai A as turbinas das fundações `0..c`;
@@ -214,7 +214,7 @@ O operador deve ser apresentado como uma **estratégia de variação informada p
 
 **[1]** R. Tran, J. Wu, C. Denison, T. Ackling, M. Wagner, F. Neumann. *Fast and effective multi-objective optimisation of wind turbine placement*. In: Proceedings of the 15th Annual Conference on Genetic and Evolutionary Computation (GECCO '13), Amsterdã, 2013, pp. 1381–1388. DOI: [10.1145/2463372.2463541](https://doi.org/10.1145/2463372.2463541). **Fonte do operador** (seção 3.2 e Algoritmo 3). PDF: [tran.pdf](tran.pdf).
 
-**[2]** W. Li, E. Özcan, R. John. *Multi-objective evolutionary algorithms and hyper-heuristics for wind farm layout optimisation*. Renewable Energy, v. 105, pp. 473–482, 2017. DOI: [10.1016/j.renene.2016.12.022](https://doi.org/10.1016/j.renene.2016.12.022). Reutiliza os operadores de [1] (fonte secundária). PDF: [crossover1.pdf](crossover1.pdf).
+**[2]** W. Li, E. Özcan, R. John. *Multi-objective evolutionary algorithms and hyper-heuristics for wind farm layout optimisation*. Renewable Energy, v. 105, pp. 473–482, 2017. DOI: [10.1016/j.renene.2016.12.022](https://doi.org/10.1016/j.renene.2016.12.022). Reutiliza os operadores de [1] (fonte secundária). PDF: [li.pdf](li.pdf).
 
 ```bibtex
 @inproceedings{tran2013fast,

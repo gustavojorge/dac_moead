@@ -1,0 +1,77 @@
+# Problemas conhecidos
+
+Pontos encontrados na leitura do código, com o impacto de cada um sobre a próxima fase ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md)). Serve de checklist de correção antes de acoplar o agente de RL.
+
+Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser resolvido junto com a integração; ⚪ não interfere.
+
+---
+
+## 1. Status
+
+| # | Problema | Categoria | DRL | Status |
+|---|---|---|---|---|
+| 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ❌ Aberto |
+| 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
+| 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ❌ Aberto |
+| 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | 🟡 | ❌ Aberto |
+| 5 | Interpolação da curva da turbina fixa usa `power` | Menor | ⚪ | ❌ Aberto |
+| 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | 🟡 | ❌ Aberto |
+| 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
+| 8 | `cout << argc` no topo do `log.txt` | Menor | ⚪ | ❌ Aberto |
+| 9 | `__pycache__/*.pyc` versionado | Menor | ⚪ | ❌ Aberto |
+| 10 | Filho idêntico ao pai é contado no `onepoint`, mas não no Block Swap e no BlockCopy | Qualidade dos resultados | 🔴 | ❌ Aberto (em discussão) |
+| C1 | `makeall.sh` falhava (binário `nsga2`) e os `.sh` estavam sem permissão de execução | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
+| C2 | `scripts/logs/` não existia e nenhum lote rodava | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
+| C3 | Rodar o lote sobrescrevia os resultados de referência em `dataset/moead/` | Qualidade dos resultados | — | ✅ Corrigido (`de4bb2b85`) |
+| C4 | Typo na dominância de `dominatesP` (`s2.fitness.second > s2.fitness.second`) | Qualidade dos resultados | — | ✅ Corrigido (`4a774c913`) |
+| C5 | Ids de turbina repetidos entre zonas superestimavam a potência | Erravam os objetivos | — | ✅ Corrigido (`ae245d2c0`) |
+
+---
+
+## 2. Problemas abertos
+
+### Invalidam a comparação dos experimentos
+
+**1. Vento fixo em 10 m/s e 30°.** O `moead.sh` passa só instância e pasta, e o sorteio pela rosa dos ventos está comentado em `instance_info.cpp`. Todas as instâncias e execuções usam o mesmo cenário, diferente dos resultados de referência em `dataset/reference/moead/`, que têm ventos sorteados.
+*DRL:* as três configurações da ablação precisam do mesmo cenário de vento por (instância, run). Tanto faz fixar ou sortear, desde que o cenário seja registrado e repetido entre as configurações.
+
+### Afetam a qualidade ou a validade dos resultados
+
+**2. Tchebycheff sem normalização.** O custo (~10⁷) e a potência (~10⁶) estão em escalas diferentes. O termo do custo domina o `max` na maior parte dos pesos, e os subproblemas não se espalham uniformemente pela frente ([moead.md](moead.md#22-sem-normalização)).
+*DRL:* a melhoria de $g^{te}$ é um componente da recompensa e $\text{dist}(x_i, z^*)$ é uma feature de estado. Sem normalização, as duas ficam dominadas pelo custo e variam de escala entre instâncias, o que impede uma política comum. A recompensa e o estado devem usar objetivos normalizados pelos pontos ideal e nadir do arquivo, mesmo que o $g^{te}$ do MOEA/D continue como está.
+
+**3. Sementes não reprodutíveis** (`srand(time(nullptr))`, `random_device`): não dá para repetir uma execução específica.
+*DRL:* sem semente, não há execuções pareadas entre as configurações nem como depurar a política. A semente precisa virar argumento, alimentar todos os geradores (inclusive os do agente) e ir para o `log.txt`.
+
+**10. Regra do filho idêntico diferente entre operadores.** O `onepoint` avalia e conta o filho que sai igual a um pai; o Block Swap e o BlockCopy devolvem a base sem avaliar. Nas medições de [discussao_reuniao.md](discussao_reuniao.md), 24–36% (A) dos filhos do `onepoint` e 46–48% dos do `blockswap` saíram iguais a um pai.
+*DRL:* com regras diferentes, cada ação tem um custo diferente em avaliações, e o agente aprende a preferir as ações que não gastam orçamento. A regra precisa ser única antes da ablação (a proposta da reunião é não contar nos dois).
+
+### Menores
+
+**4.** A mutação `random` entra em laço infinito se uma zona não tiver posição livre (todas as fundações ocupadas). A `worst` e a `movement` deixam a solução como está nesse caso. *DRL:* uma política pode escolher `random` em qualquer estado, então o operador não pode travar. Nas instâncias atuais a zona nunca fica cheia (0,5% a 2% das fundações são ocupadas), mas a guarda é barata.
+
+**5.** Na leitura da curva da turbina fixa, a interpolação usa `power` (da turbina móvel, ainda 0) em vez do valor anterior. Só afeta ventos que não estão exatamente na tabela.
+
+**6.** O orçamento pode ser ultrapassado em até ~400 avaliações (critério checado só no início da geração). *DRL:* o excesso depende das ações escolhidas na última geração, então as configurações podem terminar com orçamentos diferentes. Checar o critério por subproblema resolve.
+
+**7.** Código morto: `tch_vector` e `updateEP` são calculados ou declarados, mas não usados; `nsga2.cpp` é compilado, mas não chamado.
+
+**8.** `instance_info.cpp` imprime `argc` (`cout << argc`) no início de todo `log.txt`.
+
+**9.** `src/instance_generation/__pycache__/*.pyc` está versionado.
+
+---
+
+## 3. Problemas corrigidos
+
+- **C1. Build** (`02a50f2fc`): o `Makefile` gerava `nsga2`, mas o `makeall.sh` movia `moead`, e o `mv` falhava. Os `.sh` estavam versionados com modo 100644, então o `nohup ./main.sh` falhava com *Permission denied*. Agora `OUTPUT = moead` e os scripts têm bit de execução.
+- **C2. Pasta de logs** (`02a50f2fc`): o `batch.sh` redirecionava para `./logs/batch_*.txt` sem a pasta existir, e nenhum lote rodava. Agora ele faz `mkdir -p ./logs`.
+- **C3. Sobrescrita dos resultados de referência** (`de4bb2b85`): os resultados de A, 172, 240 e 456 ficavam em `dataset/moead/`, a mesma pasta em que o lote grava, e o `create_folders.sh` não criava nada porque a pasta já existia. Agora eles ficam em `dataset/reference/moead/`.
+- **C4. Typo na dominância** (`4a774c913`): `dominatesP` comparava `s2.fitness.second > s2.fitness.second`, sempre falso, e o arquivo Pareto guardava soluções dominadas de mesmo custo (284 nos arquivos finais de referência). Agora compara `s1.fitness.second > s2.fitness.second`, como a função `dominates` de `dominates.cpp`.
+- **C5. Ids de turbina repetidos entre zonas** (`ae245d2c0`): o crossover reiniciava o contador de ids em cada zona (`int id_new = fixd.size();` dentro de `crossoverAux`), e turbinas de zonas diferentes recebiam os mesmos ids. Como o `calculate_interference` devolve 0 para ids iguais, o wake entre elas era ignorado e a potência saía superestimada em toda instância com mais de uma zona. O mesmo layout chegava a ter potências diferentes (no teste com a instância A, 386.025,6 no pai e 386.071,5 no filho idêntico). Nos resultados de referência, os empates de custo aparecem quase só nas instâncias de 2 zonas (A: 15, 172: 189; 240 e 456, de 1 zona: 1 cada). Agora `id_new` é declarado em `crossover` e passado por referência a `crossoverAux`, com um contador único para todas as zonas. No mesmo teste, 0 de 200 filhos têm ids repetidos e as cópias do layout do pai têm a mesma potência. **Os resultados de referência em `dataset/reference/moead/` foram gerados antes desta correção.**
+
+---
+
+## 4. Desvios do MOEA/D original
+
+Não são bugs. Estão em [moead.md](moead.md#8-desvios-do-moead-original): $B(i)$ sem o próprio $i$, ausência do limite `nr` e EP substituída pelo arquivo limitado.
