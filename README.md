@@ -179,9 +179,9 @@ cd scripts
 | `ângulo` | `330` | Direção do vento em graus. Só é lido se `vento` também for passado. Padrão: **30** |
 | `vento` | `13` | Velocidade do vento em m/s. Padrão: **10** |
 | `crossover` | `blockswap` | Operador de crossover: `onepoint` (padrão), `blockswap` ou `blockcopy` (ver [seção 5](#5-operadores-genéticos)). Só é lido se `ângulo` e `vento` também forem passados; outro valor encerra com erro |
-| `mutação` | `worst` | Operador de mutação: `random` (padrão) ou `worst` (ver [seção 5](#5-operadores-genéticos)). Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
+| `mutação` | `worst` | Operador de mutação: `random` (padrão), `worst` ou `movement` (ver [seção 5](#5-operadores-genéticos)). Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
 
-Exemplos com o cenário de vento padrão: `./exe/moead A ../dataset/moead/A/1/ 30 10 blockswap` (Block Swap) e `./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint worst` (Worst Turbine Mutation).
+Exemplos com o cenário de vento padrão: `./exe/moead A ../dataset/moead/A/1/ 30 10 blockswap` (Block Swap) , `./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint worst` (Worst Turbine Mutation) e `./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint movement` (Movement Mutation).
 
 O `moead.sh` passa só os dois primeiros argumentos, então os experimentos em lote rodam sempre com **vento de 10 m/s, ângulo de 30°, crossover `onepoint` e mutação `random`** (ver [problemas conhecidos](#7-problemas-conhecidos)).
 
@@ -334,7 +334,7 @@ A potência total exige comparar todos os pares de turbinas: custo O((n + F)²) 
 
 ## 5. Operadores genéticos
 
-Arquivos: [crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/crossover.cpp), [block_swap_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_swap_crossover.cpp), [block_copy_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_copy_crossover.cpp), [mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/mutation.cpp) e [worst_turbine_mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/worst_turbine_mutation.cpp). Todos avaliam a solução gerada, inserem no arquivo Pareto global e incrementam o contador de avaliações.
+Arquivos: [crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/crossover.cpp), [block_swap_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_swap_crossover.cpp), [block_copy_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_copy_crossover.cpp), [mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/mutation.cpp), [worst_turbine_mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/worst_turbine_mutation.cpp) e [movement_mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp). Todos avaliam a solução gerada, inserem no arquivo Pareto global e incrementam o contador de avaliações.
 
 O crossover usado é escolhido pelo 5º argumento da linha de comando (`onepoint`, `blockswap` ou `blockcopy`, ver seção 3.3). Nos três casos, o MOEA/D gera dois filhos: `crossover(A, B)` e `crossover(B, A)`, e o filho é numerado com ids únicos em todo o parque.
 
@@ -363,7 +363,7 @@ Toda turbina do filho vem de um dos pais (nenhuma posição aleatória nova) e f
 
 Δ ≠ 0 garante que o BlockCopy nunca repete o Block Swap. Diferente do Block Swap, o filho pode ter turbinas em fundações que não estavam em nenhum dos pais (as deslocadas e as do preenchimento) e, como o custo depende da fundação, o padrão colado preserva a configuração de wake, mas não o custo. Se o filho sair com o mesmo layout da base, ela é devolvida sem nova avaliação.
 
-A mutação usada é escolhida pelo 6º argumento da linha de comando (`random` ou `worst`, ver seção 3.3). As duas movem **uma** turbina de uma zona sorteada para uma fundação livre da mesma zona, o que preserva a cardinalidade. A diferença está em qual turbina é movida.
+A mutação usada é escolhida pelo 6º argumento da linha de comando (`random`, `worst` ou `movement`, ver seção 3.3). As três movem **uma** turbina de uma zona sorteada para uma fundação livre da mesma zona, o que preserva a cardinalidade. A diferença está em qual turbina é movida e até onde ela pode ir.
 
 **Mutação aleatória (`random`, padrão)**: sorteia uma posição ocupada e uma livre, e move a turbina para a posição livre.
 
@@ -374,6 +374,13 @@ A mutação usada é escolhida pelo 6º argumento da linha de comando (`random` 
 4. Move essa turbina para uma fundação livre sorteada na mesma zona, mantendo o id.
 
 A potência gerada por cada turbina móvel é guardada em `Turbine::generated_power` durante o `calculate_power`, então achar a pior turbina não custa avaliação extra. Detalhes em [docs/worst_turbine_mutation](docs/worst_turbine_mutation/operador-worst-turbine-mutation.md).
+
+**Movement Mutation (`movement`)** — adaptada da *Movement Mutation* de Tran et al. (GECCO 2013), que desloca turbinas em coordenadas contínuas até a vizinha mais próxima no eixo. É a mutação **local**, que complementa a `random` (global):
+1. Sorteia uma zona z e calcula k = ⌊fundações de z / turbinas de z⌋, a parcela de fundações de cada turbina.
+2. Sorteia uma turbina da zona.
+3. Move a turbina para uma fundação livre sorteada entre as k fundações livres mais próximas dela.
+
+O k vem da instância, então não há hiperparâmetro novo, e a mutação sempre move a turbina. O passo mediano fica em torno de 0,5 a 0,7 km, contra 3 a 7 km da `random`. Detalhes em [docs/third_mutation](docs/third_mutation/operador-movement-mutation.md).
 
 `mutationElisama.cpp` e `mutationFeature.cpp` são variantes antigas (usadas na extração de metafeatures) e não são compiladas.
 
@@ -391,8 +398,9 @@ A potência gerada por cada turbina móvel é guardada em `Turbine::generated_po
 | Block Swap: tamanho do retângulo | 10% a 50% da largura e da altura da zona | `BLOCK_SWAP_MIN_FRACTION`, `BLOCK_SWAP_MAX_FRACTION` em [block_swap_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_swap_crossover.cpp) |
 | Block Swap: tentativas por zona | 10 | `BLOCK_SWAP_MAX_ATTEMPTS` |
 | BlockCopy: tamanho do retângulo | 10% a 50% da largura e da altura da zona | `BLOCK_COPY_MIN_FRACTION`, `BLOCK_COPY_MAX_FRACTION` em [block_copy_crossover.cpp](src/moead/src/global_modules/genetic_operators/crossover/block_copy_crossover.cpp) |
-| Operador de mutação | `random` (padrão) ou `worst` | 6º argumento, `mutation_type` em [main.cpp](src/moead/main.cpp#L16) |
+| Operador de mutação | `random` (padrão), `worst` ou `movement` | 6º argumento, `mutation_type` em [main.cpp](src/moead/main.cpp#L16) |
 | Worst Turbine Mutation: turbinas movidas e foco | 1 turbina; foco em custo com probabilidade λᵢ₁ do subproblema | [worst_turbine_mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/worst_turbine_mutation.cpp) |
+| Movement Mutation: alcance | As k = ⌊fundações / turbinas⌋ fundações livres mais próximas da turbina, por zona | [movement_mutation.cpp](src/moead/src/global_modules/genetic_operators/mutation/movement_mutation.cpp) |
 | Vetores de peso | Uniformes, `λᵢ = (i/(N−1), 1 − i/(N−1))` | `build_weight_vector` |
 | Função de agregação | Tchebycheff, sem normalização | `calculate_gte` |
 | Ponto de referência z* | Máximo de cada objetivo no arquivo Pareto, atualizado a cada subproblema | Step 2.3 |
