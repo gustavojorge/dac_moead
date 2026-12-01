@@ -39,7 +39,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 - `src/metaheuristics/moead/` — `moead.cpp` (laço principal) e `modules/` (pesos, vizinhança, z*, Tchebycheff).
 - `src/global_modules/genetic_operators/` — `crossover.cpp` (um ponto), `block_swap_crossover.cpp` (retângulo, Tran et al. 2013), `block_copy_crossover.cpp` (padrão do doador transladado, Mayo & Zheng 2015) , `mutation.cpp`, `worst_turbine_mutation.cpp` e `movement_mutation.cpp` (os únicos compilados). O `moead.cpp` escolhe o crossover pelo global `crossover_type` (`argv[5]`, padrão `onepoint`); os três têm a assinatura `Solution (Solution&, Solution&)`. A mutação é escolhida pelo global `mutation_type` (`argv[6]`, padrão `random`): `mutation.cpp` (turbina sorteada) ou `worst_turbine_mutation.cpp` (pior turbina em custo ou potência, Ju & Liu 2019), que recebe o peso do custo `lambda_vector[i].first` como probabilidade do foco, ou `movement_mutation.cpp` (passo local para uma das k = ⌊fundações / turbinas⌋ fundações livres mais próximas, Tran et al. 2013).
 - `src/adaptive_grid/` — `BoundedParetoSet` (arquivo global, máx. 300, grid adaptativo).
-- `src/metaheuristics/nsga2/` é compilado, mas não é chamado; `metafeatures/` e `src/utils/` não são compilados.
+- `src/metaheuristics/nsga2/` é compilado, mas não é chamado; `src/utils/` não é compilado. Os `.cpp` de `metafeatures/` foram removidos; restam os headers em `headers/metafeatures/` e os includes comentados em `headers/main.h`.
 - Headers ficam em `headers/` espelhando `src/`. Um `.cpp` novo precisa entrar em `SRC_FILES` no `Makefile`.
 - Scripts: `batch.sh` → `main.sh` (20 runs) → `smaller_scripts/moead.sh`, que grava em `dataset/moead/<inst>/<run>/`.
 
