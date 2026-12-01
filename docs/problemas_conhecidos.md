@@ -38,7 +38,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 ### Afetam a qualidade ou a validade dos resultados
 
 **2. Tchebycheff sem normalização.** O custo (~10⁷) e a potência (~10⁶) estão em escalas diferentes. O termo do custo domina o `max` na maior parte dos pesos, e os subproblemas não se espalham uniformemente pela frente ([moead.md](moead.md#22-sem-normalização)).
-*DRL:* a melhoria de $g^{te}$ é um componente da recompensa e $\text{dist}(x_i, z^*)$ é uma feature de estado. Sem normalização, as duas ficam dominadas pelo custo e variam de escala entre instâncias, o que impede uma política comum. A recompensa e o estado devem usar objetivos normalizados pelos pontos ideal e nadir do arquivo, mesmo que o $g^{te}$ do MOEA/D continue como está.
+*DRL:* a melhoria de $g^{te}$ é um componente da recompensa e $\text{dist}(x_i, z^*)$ é uma feature de estado. Sem normalização, as duas ficam dominadas pelo custo e variam de escala entre instâncias, o que impede uma política comum. A recompensa e o estado devem usar objetivos normalizados por limites fixos calculados pela instância, como definido na [D5 de decisoes.md](cec_cold_start/decisoes.md#d5-normalização-dos-objetivos-limites-exatos-pela-instância), mesmo que o $g^{te}$ do MOEA/D continue como está.
 
 **3. Sementes não reprodutíveis** (`srand(time(nullptr))`, `random_device`): não dá para repetir uma execução específica.
 *DRL:* sem semente, não há execuções pareadas entre as configurações nem como depurar a política. A semente precisa virar argumento, alimentar todos os geradores (inclusive os do agente) e ir para o `log.txt`.

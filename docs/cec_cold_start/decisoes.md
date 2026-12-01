@@ -1,0 +1,1057 @@
+# Decisões de projeto do agente DRL
+
+Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators.md): o que foi decidido, por quê e quais trabalhos da literatura servem de precedente. Os PDFs citados com arquivo estão em [papers/](papers/).
+
+| # | Decisão | Data | Status |
+|---|---|---|---|
+| D1 | Granularidade A: uma decisão por geração para todos os subproblemas | 2026-11-29 | ✅ Decidida |
+| D2 | Recompensa = ΔHV normalizado; FE/FE_max e Spacing entram no estado | 2026-11-29 | ✅ Decidida |
+| D3 | Intervalo de decisão: a cada 2.000 avaliações (~10 gerações, ~500 decisões por execução); 8.000 avaliações como teste de sensibilidade | 2026-11-30 | ✅ Decidida |
+| D4 | Espaço de estados: 5 dimensões (FE/FE_max, estagnação, log₁₀ ΔHV, Spacing, diversidade geográfica dos layouts) | 2026-11-30 | ✅ Decidida |
+| D5 | Normalização dos objetivos: limites exatos calculados pela instância (custo mínimo e máximo, potência 0 e sem esteira); ponto de referência (1, 1) | 2026-11-30 | ✅ Decidida |
+| D6 | HV reportado no artigo: o usual, normalizado pelos extremos das frentes comparadas em cada instância | 2026-11-30 | ✅ Decidida |
+| D7 | Modelo de RL da parte profunda do Dual-Agent: Double DQN, com a rede do Yousif (MLP 2 × 64, ReLU) | 2026-11-30 | ✅ Decidida |
+| D8 | Início aleatório da configuração 2 (DRL sem mitigação): 30% do orçamento, com sensibilidade em 5% | 2026-11-30 | ✅ Decidida |
+| D9 | Exploração do agente tabular: ε-greedy com ε₀ = 0,1 caindo linearmente até 0 (Yousif 2026) | 2026-11-30 | ✅ Decidida |
+| D10 | Estados do agente tabular: melhora (3 faixas) × diversidade (3 faixas) = 9 estados × 9 pares = 81 células | 2026-12-01 | ✅ Decidida |
+| D11 | Taxa de aprendizado do agente tabular: α = max(1/n, 0,1), com n = visitas à célula | 2026-12-01 | ✅ Decidida |
+| D12 | Fator de desconto do agente tabular: γ = 0,9, o mesmo da DQN | 2026-12-01 | ✅ Decidida |
+| D13 | Tabela inicial do agente tabular: par nunca usado no estado tem prioridade; desempate começando pelo par padrão | 2026-12-01 | ✅ Decidida |
+| D14 | Transição tabular → DQN: passagem definitiva por sorteio, β linear de 0 (decisão 32) a 1 (30% do orçamento) | 2026-12-01 | ✅ Decidida |
+| D15 | Exploração da DQN: ε(t) = 0,1 · (1 − t/T), o mesmo do tabular, igual nas configurações 2 e 3 | 2026-12-01 | ✅ Decidida |
+| D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
+
+---
+
+## D1. Granularidade da decisão: opção A (por geração)
+
+### Decisão
+
+O agente escolhe **um par (crossover, mutação) por geração**, e o mesmo par vale para todos os N = 100 subproblemas daquela geração. O estado descreve a população inteira e a recompensa é calculada uma vez por geração.
+
+### Opções consideradas
+
+| | A — por geração | B — por subproblema |
+|---|---|---|
+| Quando decide | 1 vez por geração | N vezes por geração, uma para cada subproblema $i$ |
+| Estado | Global (população e arquivo) | Global + local ($\lambda_{i1}$ do subproblema) |
+| Recompensa | Uma por geração (ΔHV) | Uma por filho (melhoria de $g^{te}$ e contribuição de HV) |
+| Vantagem | Simples, alinhada à maioria dos trabalhos com DRL | Pode dar operadores diferentes para regiões diferentes da frente |
+| Pré-condição | — | O melhor operador precisa **mudar** com $\lambda_{i1}$ |
+
+### Por que A
+
+A B só traz ganho se subproblemas diferentes precisarem de operadores diferentes. Testamos essa pré-condição e ela **não se confirmou**.
+
+**Teste:** 9 pares fixos (3 crossovers × 3 mutações) × 2 instâncias (A e 240) × 5 execuções, 1.000.000 de avaliações, vento padrão (10 m/s, 30°). Para cada filho, foi registrado se ele vence ao menos um vizinho de $B(i)$ no $g^{te}$, separado por faixa de $\lambda_{i1}$ (5 faixas) e por quartil do orçamento.
+
+**Resultado:**
+
+1. **A ordem dos operadores não muda com $\lambda_{i1}$ nem com a fase da busca.** Em todas as faixas e quartis, `onepoint` é o crossover com mais sucesso (seguido do `blockswap`) e `movement` é a mutação com mais sucesso. O λ muda só a intensidade: `random` e `worst` têm mais sucesso nos subproblemas focados em potência (na A, 1,1% contra 0,4% nos focados em custo), mas ficam atrás da `movement` em todas as faixas. Uma política B convergiria para o mesmo par em todos os subproblemas, que é a A.
+2. **O sucesso imediato contradiz o HV final.** O par com mais sucesso por filho é o pior no fim:
+
+   | Par | HV final na A | HV final na 240 |
+   |---|---|---|
+   | `blockswap` + `worst` | **1,110** (1º) | **0,933** (1º) |
+   | `onepoint` + `random` (baseline atual) | 1,098 (4º) | 0,910 (4º) |
+   | `onepoint` + `movement` | 1,074 (9º) | 0,811 (9º) |
+
+   HV normalizado pelos extremos de todas as frentes da instância, ponto de referência 1,1. A recompensa por filho da B dependeria justamente de um sinal local desse tipo, que se mostrou enganoso. Na A, a recompensa é o ΔHV do arquivo, e a soma dos ΔHV ao longo da execução é exatamente $HV_{final} - HV_{inicial}$.
+3. **Custo de implementação.** A B exige N decisões e N recompensas por geração, crédito por filho e um estado com parte local. A A troca informação com o agente uma vez por geração.
+
+**Limitações do teste:** 5 execuções por par, só as instâncias A e 240, um único cenário de vento e sem teste estatístico. A medida de sucesso foi "vence algum vizinho", e não a melhoria sobre o pai (FIR) nem a contribuição de HV.
+
+### Precedentes na literatura
+
+**Decisão por geração (opção A):**
+
+- **Ming et al. (2024)** — DQN escolhe o operador da população a cada iteração; estado com convergência, diversidade e viabilidade; recompensa = melhoria do estado da população. ([ming_2024.pdf](papers/ming_2024.pdf))
+- **Tian et al. (2024)** — DQN escolhe, a cada geração, a estratégia de seleção ambiental da população inteira; recompensa baseada em HV. ([ye_tian_2024.pdf](papers/ye_tian_2024.pdf))
+- **Xue et al. (2025)**, QLMOEA/D-AWA — Q-learning no MOEA/D escolhe parâmetros (valor do Tchebycheff e nº de vetores de peso) uma vez por geração, com estado tabular de convergência e diversidade. O próprio artigo cita trabalhos em que a seleção de operador "ocorre antes do início de cada geração". ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
+- **Zong et al. (2025)** — agentes de RL ajustam o MOEA a cada iteração, com estado global de progresso, qualidade e diversidade da população. ([Mengjie_zong_2025.pdf](papers/Mengjie_zong_2025.pdf))
+- **Yousif et al. (2026)** — Dual-Agent (precedente da arquitetura) também decide uma vez por iteração (ε-greedy sobre o estado atual), para a população inteira. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+
+**Decisão por subproblema ou por pai (opção B), considerada e descartada:**
+
+- **Li et al. (2014)**, FRRMAB — bandit no MOEA/D, crédito pela melhoria relativa de fitness (FIR) em janela deslizante. Escolhe um operador por filho, mas a política é a mesma para todos os subproblemas.
+- **Sun e Li (2020)**, DYTS — Thompson sampling dinâmico no MOEA/D, também por filho e sem estado local.
+- **Tian et al. (2023)**, MOEA/D-DQN — DQN escolhe o operador para cada pai, com as variáveis de decisão do pai como estado. É o precedente mais próximo da B, mas diferencia pelo layout do pai, e não pelo $\lambda$.
+- **Brambila-Hernández et al. (2024)**, MOEA/D-QL — Q-learning para seleção de operador no MOEA/D.
+
+FRRMAB e DYTS decidem por filho, mas não têm estado: para eles, decidir por filho ou por geração muda só a frequência de atualização. A diferenciação por $\lambda_{i1}$, que era o argumento da B, não tem precedente direto e não se sustentou no teste.
+
+### Consequências
+
+- O estado tem só features globais; $\lambda_{i1}$ sai do estado.
+- A recompensa deve medir a qualidade da frente (ΔHV), não o sucesso local dos filhos ([D2](#d2-função-de-recompensa-δhv-normalizado)). A taxa de sucesso por operador pode ficar no estado como informação, mas não como recompensa.
+- Dois achados do teste ficam para decisões futuras:
+  - `blockswap` + `worst` supera o baseline `onepoint` + `random` nas duas instâncias. Vale incluir o **melhor par fixo** como baseline da ablação.
+  - O BlockCopy vence um vizinho em só 0,02% a 0,3% dos filhos, contra 2% a 14% dos outros crossovers. **Investigado** (3 execuções de `blockcopy` + `random` em A e em 240): não é defeito de código, porque a malha da translação reconhece 100% das fundações e nenhum filho sai idêntico à base. A causa é de desenho. A origem é centrada numa turbina do doador e tem muitas turbinas (~14 por zona na A, ~44 na 240). O destino é centrado numa fundação sorteada, quase sempre vazia, e tem poucas turbinas (~3 na A, ~18 na 240). Para manter a cota, o operador remove ao acaso ~8 (A) e ~23 (240) turbinas da base espalhadas pela zona. Com isso, cerca de 60% das turbinas do filho mudam: o filho nunca domina a base e é dominado por ela em 17% a 28% dos casos. Corrigir (por exemplo, centrar o destino numa turbina da base) é uma decisão de desenho pendente.
+
+---
+
+## D2. Função de recompensa: ΔHV normalizado
+
+### Decisão
+
+**Recompensa:**
+
+$$
+R_t = HV_{norm}(t) - HV_{norm}(t-1)
+$$
+
+$HV_{norm}$ é o hipervolume do arquivo Pareto com os objetivos normalizados por **limites fixos durante toda a execução**. Assim, $HV(t)$ e $HV(t-1)$ estão sempre na mesma escala, e a soma das recompensas de uma execução é exatamente $HV_{final} - HV_0$. Com o fator de desconto γ = 0,9 da [D7](#d7-modelo-de-rl-double-dqn), o agente otimiza a soma descontada, isto é, o ganho de HV das próximas ~10 decisões; a igualdade com o HV final vale exatamente só com γ = 1. Um fator constante de escala pode ser aplicado para estabilidade numérica. Os limites e o ponto de referência estão na [D5](#d5-normalização-dos-objetivos-limites-exatos-pela-instância).
+
+**Estado:** a noção de tempo e a de distribuição da frente entram como features, e não na recompensa:
+
+- **FE/FE_max**, a fração do orçamento já consumida;
+- **Spacing** do arquivo, normalizado.
+
+### Proposta inicial e o que mudou
+
+O rascunho em [Função de Recompensa](Função%20de%20Recompensa%20428fd11a808380dabd72ce096532796f.md) propunha:
+
+$$
+R_t = \Delta HV_t^{norm} \times \left(1 + \max(Spacing_{t-1} - Spacing_t, 0)\right) \times \left(1 - \frac{\text{Evals}}{\text{MaxEvals}}\right)
+$$
+
+| Termo | Decisão | Motivo |
+|---|---|---|
+| $\Delta HV^{norm}$ | ✅ Mantido | Alinhado à métrica final; precedente direto em Tian 2024, normalização inspirada em Guo 2025 |
+| Multiplicador do Spacing | ➡️ Vai para o estado | Explorável, fora de escala e ruidoso no nosso arquivo (abaixo) |
+| Decaimento $1 - E/E_{max}$ | ➡️ Vira FE/FE_max no estado | Produz o efeito contrário ao pretendido (abaixo) |
+
+### Por que ΔHV
+
+1. **Alinhamento:** o agente maximiza a soma das recompensas, e essa soma é o próprio ganho de HV da execução. Com desconto (γ = 0,9, D7), ele maximiza o ganho de HV das próximas ~10 decisões, que aponta na mesma direção do resultado final (item 2). O sucesso local por filho não tem essa propriedade e aponta para o par errado (D1, resultado 2).
+2. **O ΔHV não cai na armadilha do sucesso local.** Nos snapshots do mesmo teste da D1, a ordem dos pares pelo HV já aparece aos 100 mil avaliações e quase não muda até o fim:
+
+   | Par | HV na A, 100 mil | HV na A, 1 milhão | HV na 240, 100 mil | HV na 240, 1 milhão |
+   |---|---|---|---|---|
+   | `blockswap` + `worst` | 1,066 (1º) | 1,110 (1º) | 0,842 (1º) | 0,934 (1º) |
+   | `onepoint` + `movement` | 1,010 (8º) | 1,074 (9º) | 0,745 (9º) | 0,813 (9º) |
+
+   Um par que gera mais HV cedo também termina com mais HV. Ao contrário do sucesso por filho, o ganho de HV de curto prazo aponta na mesma direção do resultado final.
+3. **Em 2 objetivos, o HV já mede convergência e espalhamento** da frente ao mesmo tempo.
+
+### Por que o decaimento temporal sai da recompensa
+
+A intenção era informar ao agente se a busca está no início ou no fim, para incentivar exploração no começo e *exploitation* no final. A intenção é válida, mas o multiplicador não produz esse efeito:
+
+- O fator é o mesmo para todas as ações num dado instante. Ele não indica qual operador usar em cada fase, só faz os ganhos tardios valerem menos. O agente passa a preferir ações que dão HV **rápido**, ou seja, a convergência gulosa que a D1 mostrou ser ruim (`movement`).
+- No fim da busca, as recompensas vão a zero e o agente deixa de distinguir os operadores. A fase de *exploitation* não é aprendida.
+
+Com **FE/FE_max no estado**, o agente aprende uma política que depende do tempo. Se explorar no início aumenta o HV final, a soma dos ΔHV registra isso e o agente aprende sozinho "início → operador X, fim → operador Y".
+
+### Por que o Spacing sai da recompensa
+
+- **Pode ser explorado:** o `max(·, 0)` premia toda queda do Spacing e não pune as subidas. Basta o Spacing oscilar para o agente acumular bônus sem melhorar a frente. Além disso, a soma das recompensas deixa de ser o ganho de HV.
+- **Escala:** o Spacing é medido em unidades dos objetivos (custo ~10⁷, potência ~10⁶). Sem normalização, o multiplicador explode.
+- **Ruído:** o Spacing do arquivo muda mais por causa do grid adaptativo, que descarta soluções acima de 300, do que pelo operador escolhido.
+- **Redundância:** em 2 objetivos, o HV já premia o espalhamento.
+
+No **estado**, o Spacing continua informando ao agente como a frente está distribuída.
+
+### Precedentes na literatura
+
+**Como a literatura define a recompensa** (PDFs da pasta [papers/](papers/), conferidos no texto, e busca no Consensus em 2026-11-29/30):
+
+| Família | Trabalho | Recompensa | Fonte |
+|---|---|---|---|
+| **Melhora de indicador da população ou do arquivo**, a família mais usada quando a decisão é por geração | Tian et al. (2024) | ΔHV relativo, $(HV_{t+1} - HV_t)/HV_t$ | [ye_tian_2024.pdf](papers/ye_tian_2024.pdf) |
+| | Tsai e Chiang (2026) | $aIGD_2 = IGD(P_t, \text{Arquivo}_t)$: IGD da população em relação ao arquivo de não dominados. Testaram também $aIGD_1$, a melhora local de IGD entre gerações, e ficaram com $aIGD_2$ | [cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf) |
+| | Ming et al. (2024) | Melhora de convergência + diversidade + viabilidade da população | [ming_2024.pdf](papers/ming_2024.pdf) |
+| | Ming et al. (2025) | $r_t = c + d + f$ do arquivo: melhora da média da soma dos objetivos (convergência), da amplitude de cada objetivo (diversidade) e da violação média (viabilidade) | [ming_2025_…pdf](papers/ming_2025_Automated_configuration_of_evolutionary_algorithms_via_deep_reinforcement_learning_for_constrained_multiobjective_optimization.pdf) |
+| | Shao et al. (2024, 2026) | Melhora combinada de convergência e diversidade | Consensus (resumo) |
+| | Zong et al. (2025) | Melhora do IGD, de segunda ordem, amplificada no fim | [Mengjie_zong_2025.pdf](papers/Mengjie_zong_2025.pdf) |
+| | Xue et al. (2024), QLMOEA/D-AOS | Razão de melhora de Spacing e PD | Consensus (resumo) e citação em Tsai 2026 |
+| **Melhora de cada filho**, típica de bandits ou de decisão por filho | Yin e Xiang (2024), AdaW-DDQN | $\hat r = 1$ se o filho melhora o pai, 0 caso contrário; a recompensa é a média numa janela FIFO, para estabilizar o sinal | [shihong_yin_AND_zhengrong_xiang.pdf](papers/shihong_yin_AND_zhengrong_xiang.pdf) |
+| | Sun e Li (2020), DYTS; Li et al. (2014), FRRMAB | FIR, a melhora relativa do $g^{te}$ | [lei_sun_2020.pdf](papers/lei_sun_2020.pdf) |
+| | Sharma et al. (2019) | Melhora do filho sobre o pai | [mudita_sharma_2019.pdf](papers/mudita_sharma_2019.pdf) |
+| **Contagem de não dominados** | Zhao et al. (2026) | Nº de soluções novas no arquivo externo | [haoyi_zhao.pdf](papers/haoyi_zhao.pdf) |
+| | Zhou et al. (2024) | Recompensa por indivíduo que continua não dominado | [zhou_2024.pdf](papers/zhou_2024.pdf) |
+| **Outras** | Tahernezhad-Javazm et al. (2024), R2-RLMOEA | $V$ se a média dos quartis de desempenho (posto no R2 + norma L2) melhora, 0 se não. $V$ varia com a geração, de $c_{initial}$ a $c_{final}$ | [Tahernezhad-Javazm.pdf](papers/Tahernezhad-Javazm.pdf) |
+| | Guo et al. (2025), RLDE-AFL (mono-objetivo) | Melhora do melhor valor, normalizada pela melhora total possível | [guo_2025.pdf](papers/guo_2025.pdf) |
+| | Yousif et al. (2026) | $w_1 \Delta f + w_2 D - w_3 P_{stag}$ | [yousif_2026.pdf](papers/yousif_2026.pdf) |
+
+**Leitura:** a maioria dos trabalhos que decidem uma vez por geração usa a **melhora de um indicador da frente** (HV, IGD ou convergência + diversidade). Vários somam termos de convergência e de diversidade porque usam IGD, que precisa de uma frente de referência, ou medidas separadas para cada aspecto. Em 2 objetivos, o HV sozinho mede os dois. O ΔHV normalizado pertence a essa família, e por isso não acrescentamos termos.
+
+A forma escolhida (ΔHV com limites fixos, cuja soma é $HV_{final} - HV_0$) é uma **adaptação nossa**. Ela junta o sinal de Tian 2024 com a ideia de normalização de Guo 2025. Só Tian 2024 usa ΔHV como recompensa. Os demais trabalhos abaixo são precedentes de partes da decisão, e não do ΔHV.
+
+**ΔHV como recompensa (precedente direto):**
+
+- **Tian et al. (2024)** — recompensa = incremento relativo do HV, $(HV_{P_{t+1}} - HV_{P_t}) / HV_{P_t}$. Decisão por geração, como a nossa. ([ye_tian_2024.pdf](papers/ye_tian_2024.pdf))
+
+**Normalização da melhora (inspiração da forma):**
+
+- **Guo et al. (2025)**, RLDE-AFL — mono-objetivo. Recompensa = melhora do melhor valor, normalizada pela melhora total possível: $(y^*_{t-1} - y^*_t)/(y^*_0 - y^*)$. Assim, a soma das recompensas fica em [0, 1] e tem a mesma escala em todas as instâncias. ([guo_2025.pdf](papers/guo_2025.pdf))
+
+**Recompensa = melhora da população inteira (e não de um filho):**
+
+- **Ming et al. (2024)** — recompensa = melhora do estado da população (convergência + diversidade + viabilidade), sem HV. ([ming_2024.pdf](papers/ming_2024.pdf))
+
+**Busca por outros precedentes de ΔHV:** nenhum outro trabalho usa ΔHV. Tsai 2026 usa IGD em relação ao arquivo; Ming 2025, convergência + diversidade + viabilidade do arquivo; Yin 2024, um sinal binário por filho; Tahernezhad 2024, uma comparação binária de quartis (tabela acima, conferido nos PDFs).
+
+**Tempo no estado, e não na recompensa:**
+
+- **Guo et al. (2025)** — a recompensa não tem fator temporal. O tempo entra no estado como $s_{time} = t/T$, com uma camada própria na rede. ([guo_2025.pdf](papers/guo_2025.pdf))
+- **Guo et al. (2024)**, RL-DAS — FEs/MaxFEs é feature de estado. O fator MaxFEs/FEs_end da recompensa é constante por episódio, calculado depois do fim, e premia quem atinge o critério de parada antes. Com orçamento fixo, como o nosso, ele vale sempre 1.
+- **Sharma et al. (2019)**, DE-DDQN — o orçamento restante é uma das 99 features de estado. ([mudita_sharma_2019.pdf](papers/mudita_sharma_2019.pdf))
+- **Zong et al. (2025)** — faz o oposto do decaimento: **amplifica** as melhoras tardias, por serem mais difíceis. ([Mengjie_zong_2025.pdf](papers/Mengjie_zong_2025.pdf))
+- **Tsai e Chiang (2026)** citam o MOEA/D-ODC, que usa um fator de amplificação **crescente** com as gerações para combater as recompensas esparsas do fim da busca.
+- **Tahernezhad-Javazm et al. (2024)** multiplicam a recompensa por um fator $V$ que varia com a geração, com o argumento de que o desempenho dos operadores no início não é igual ao do fim. O sentido da variação depende de $c_{initial}$ e $c_{final}$, que não foram conferidos.
+- Quando a literatura escala a recompensa pelo tempo, é para **reforçar o fim** da busca, onde as melhoras são raras. Nenhum dos trabalhos lidos usa um decaimento como $1 - E/E_{max}$.
+
+**Diversidade na recompensa (alternativas consideradas):**
+
+- **Xue et al. (2024)**, QLMOEA/D-AOS — recompensa baseada em Spacing e PD, no MOEA/D.
+- **Ma et al. (2026)**, RGM — recompensa composta: filhos não dominados + contribuição marginal ao Spacing.
+- **Shao et al. (2024, 2026)** — recompensa = melhora combinada de convergência e diversidade.
+- **Zhao et al. (2026)**, QMOHH — recompensa = número de soluções não dominadas novas no arquivo externo. Não usa Spacing: o "decay" do artigo é um fator de tempo de sobrevivência na escolha do líder, e não na recompensa. ([haoyi_zhao.pdf](papers/haoyi_zhao.pdf))
+
+### Variantes para uma ablação opcional
+
+Para justificar a escolha com dados, se houver tempo ou se um revisor pedir. É separada da ablação do *cold-start* do roadmap e custa execuções próprias.
+
+| Variante | Recompensa |
+|---|---|
+| Principal | $\Delta HV_{norm}$ |
+| V1 | $\Delta HV_{norm} + w \cdot (-\Delta Spacing_{norm})$, aditiva e simétrica |
+| V2 | Nº de soluções que entram no arquivo (Zhao 2026), com o retorno de `adicionarSol` |
+| V3 | $\Delta HV_{norm}$ amplificado no fim da busca (Zong 2025, MOEA/D-ODC) |
+
+### Pendências
+
+- **Intervalo de decisão (fim da busca):** no fim, o ΔHV de uma única geração (~200 avaliações) fica perto de zero. A solução é decidir a cada K gerações, e não acrescentar termos à recompensa. **Resolvido na [D3](#d3-intervalo-de-decisão-a-cada-2000-avaliações)**. A alternativa da literatura (Zong 2025, MOEA/D-ODC) é multiplicar a recompensa por um fator que cresce com o tempo, para que ganhos pequenos no fim valham mais. Ela fica como variante V3, e não como versão principal, porque com o fator crescente a soma das recompensas deixa de ser o HV final: o agente passaria a dar mais peso ao fim da busca do que ao começo. Decidir a cada K gerações mantém essa propriedade, porque cada recompensa é só a soma do ΔHV de K gerações. Se a V3 ganhar da principal na ablação, a troca se justifica com dados.
+- **Transições do início da busca:** nas primeiras gerações, o HV sobe rápido com qualquer operador, e a recompensa não distingue as ações. Tsai e Chiang (2026) descartam as transições das primeiras 20 gerações para não "contaminar" o replay buffer com esses sinais. Decidido na [D16](#d16-transições-do-início-da-busca-nenhuma-é-descartada): nenhuma transição é descartada.
+- **Limitação da evidência:** a ordem do HV foi medida com pares fixos. Com o agente trocando de par, o efeito de cada escolha se mistura com o das seguintes. Os primeiros 100 mil avaliações não foram medidos.
+
+---
+
+## D3. Intervalo de decisão: a cada 2.000 avaliações
+
+### Decisão
+
+O agente decide **a cada 2.000 avaliações**. O par escolhido vale até o fim da primeira geração que completar 2.000 avaliações desde a última decisão. Só então o agente recebe a recompensa (o ΔHV acumulado nesse intervalo, D2), observa o novo estado e escolhe de novo.
+
+- São **~10 gerações por decisão** (uma geração gasta ~200 avaliações) e **~500 decisões por execução** (1.000.000 de avaliações, ~5.000 gerações).
+- **Teste de sensibilidade:** rodar também com **8.000 avaliações** (~40 gerações, ~125 decisões), o valor do RL-DAS para o mesmo orçamento. Se 8.000 ganhar, a decisão é revista.
+
+**Em avaliações, e não em gerações:** o Block Swap e o BlockCopy não avaliam o filho idêntico à base (problema 10 de [problemas_conhecidos.md](../problemas_conhecidos.md)). Por isso, o número de avaliações por geração depende do par escolhido. Com o intervalo medido em gerações, cada ação gastaria um orçamento diferente. O RL-DAS também define o intervalo em avaliações.
+
+### O que é o intervalo
+
+Com 2.000 avaliações:
+
+1. O agente escolhe um par, por exemplo `blockswap` + `worst`.
+2. O MOEA/D usa esse par por ~10 gerações.
+3. O agente recebe como recompensa o quanto o HV subiu nesse intervalo e escolhe o próximo par.
+
+Decidir em toda geração não funciona no fim da busca: o HV quase não sobe numa geração só, e a recompensa sai zero em ~40% das vezes.
+
+### Teste
+
+**Montagem:** execuções com `onepoint` + `random` (2 em A e 2 em 240, 1.000.000 de avaliações). Em 11 pontos da execução (10 mil, 50 mil, 100 mil, 200 mil, ..., 900 mil avaliações), o processo é duplicado por `fork`. Cada cópia aplica um dos 9 pares por 50 gerações, partindo exatamente do mesmo estado, com 2 repetições por par e sementes diferentes (396 janelas no total). O HV do arquivo foi registrado após 1, 2, 5, 10, 25 e 50 gerações, com normalização fixa por instância.
+
+**Medidas, para cada K:**
+
+- **% de zeros:** janelas com ΔHV = 0.
+- **Confiabilidade:** concordância (τ de Kendall) entre as duas repetições na ordem dos 9 pares pelo ΔHV da janela. 0 é ordem aleatória, 1 é ordem idêntica.
+- **Viés:** τ entre a ordem de uma janela de K gerações e a ordem após 50 gerações na repetição independente.
+
+**Resultado:**
+
+| K (gerações) | Avaliações por decisão | Decisões por execução | % de zeros, fim da busca (A / 240) | Confiabilidade, meio (A / 240) | Confiabilidade, fim (A / 240) |
+|---|---|---|---|---|---|
+| 1 | 200 | 5.000 | 42% / 44% | 0,04 / 0,17 | 0,11 / 0,09 |
+| 5 | 1.000 | 1.000 | 13% / 16% | 0,09 / 0,31 | 0,13 / 0,23 |
+| **10** | **2.000** | **500** | **7% / 7%** | **0,19 / 0,33** | **0,17 / 0,19** |
+| 25 | 5.000 | 200 | 1% / 3% | 0,21 / 0,40 | 0,16 / 0,33 |
+| 50 | 10.000 | 100 | 1% / 1% | 0,28 / 0,42 | 0,20 / 0,42 |
+
+Meio = 100 mil a 400 mil avaliações; fim = 500 mil a 900 mil.
+
+**Leitura:**
+
+1. **Com intervalo curto, a recompensa é quase sempre zero no fim.** Com K = 1, ~40% das recompensas são zero; a partir de K = 10, menos de 10%.
+2. **A confiabilidade cresce com o K, mas devagar.** De K = 10 para K = 50, ela sobe pouco, e o número de decisões cai para um quinto.
+3. **A janela curta não tem viés, só ruído.** Em todos os K, o τ contra o resultado de 50 gerações é praticamente igual à confiabilidade. A janela curta não aponta para o par errado; o ruído é compensado pela média sobre muitas decisões.
+
+### Por que 2.000, e não 8.000 como no RL-DAS
+
+O RL-DAS usou 8.000 avaliações para 1.000.000 (20D) e recomenda o intervalo entre MaxFEs/200 e MaxFEs/10. Os motivos que eles dão para evitar intervalos pequenos não se aplicam aqui. Segundo o artigo, decidir em toda geração foi ruim por *"too frequent switching and a large number of feature samplings (which consume a lot of additional evaluations)"*.
+
+| No RL-DAS | No nosso caso |
+|---|---|
+| As features de paisagem gastam avaliações a cada decisão | As features (D2 e estado) usam só arquivo e população: custo zero em avaliações |
+| Troca de algoritmo inteiro (variantes de DE), com restauração de contexto | Troca só o operador; população, arquivo e $z^*$ continuam os mesmos |
+| Treino *offline* em muitas execuções: 125 decisões por execução bastam | Aprendizado **dentro de uma execução**, que é o foco do artigo (*cold-start*) |
+
+Além disso:
+
+- O estudo de sensibilidade do RL-DAS foi feito **só em 10D** (200 mil avaliações; o melhor foi 2.500, intervalos maiores pioraram *"gently"*). Os 8.000 para 1.000.000 não foram testados.
+- **Com 8.000, o agente tabular não aprende:** com 9 estados × 9 ações = 81 células e ~125 decisões, seriam ~1,5 visita por célula. Com 2.000 são ~6. O tabular é a parte do Dual-Agent que trata o *cold-start*.
+- O ganho de confiabilidade de 2.000 para 5.000–10.000 avaliações foi pequeno (tabela acima).
+
+### Precedentes na literatura
+
+| Trabalho | Orçamento | Intervalo | Avaliações por decisão | Decisões por execução |
+|---|---|---|---|---|
+| Guo et al. (2024), RL-DAS | 200.000 (10D) / 1.000.000 (20D) | 2.500 / 8.000 avaliações | 2.500 / 8.000 | 80 / 125 |
+| Ming et al. (2025) | 200.000–300.000, N = 100 | 5 gerações (`step`, para o *"reward delay issue"*) | ~500 | ~400–600 |
+| Tsai e Chiang (2026) | 200N–500N, N = 126 | 1 geração | 126 | 200–500 |
+| Tian et al. (2024) | 10.000–30.000, N = 100 | 1 geração | 100 | 100–300 |
+| Guo et al. (2025), RLDE-AFL | 20.000, N = 100 | 1 geração | 100 | 200 |
+| Zong et al. (2025) | 10.000, N = 100 | 1 geração | 100 | 100 |
+| **Nosso** | **1.000.000** | **2.000 avaliações** | **2.000** | **~500** |
+
+A faixa da literatura é de **100 a 600 decisões por execução**, e as 500 decisões da D3 estão dentro dela. O Ming 2025 é o precedente mais próximo: mantém a ação por várias gerações para que o efeito apareça na recompensa. O RL-DAS é o único com orçamento igual ao nosso, e as diferenças estão na tabela anterior.
+
+### Riscos e limitações
+
+- **Recompensa ruidosa em qualquer intervalo.** Mesmo com 50 gerações, duas repetições concordam pouco na ordem dos 9 pares (τ ≤ 0,5). Muitos pares têm efeito parecido no curto prazo, e o agente vai precisar de muitas decisões para separá-los. Reduzir o conjunto de ações (por exemplo, tirar o BlockCopy, ver D1) ajudaria.
+- **Com 2.000, a DQN pode ficar mais instável** do que com 8.000. O teste de sensibilidade responde isso.
+- **Limites do teste:** 2 execuções por instância, só A e 240, sempre a partir da trajetória do `onepoint` + `random`, cenário de vento padrão.
+
+---
+
+## D4. Espaço de estados: 5 dimensões
+
+### Decisão
+
+A cada decisão (D3), o agente recebe um vetor com **5 valores**, todos na faixa [0, 1]:
+
+| # | Bloco | Feature | Fórmula | Parâmetros |
+|---|---|---|---|---|
+| 1 | Progresso | Consumo do orçamento | $FE / FE_{max}$ | — |
+| 2 | Progresso | Estagnação | $\min(v / T_s, 1)$ | $\varepsilon = 5 \times 10^{-5}$ (relativo, com a normalização da D5), $T_s = 20$ decisões |
+| 3 | Objetivos | Ganho de HV da última janela, em escala log | $(\log_{10}\max(\Delta HV, 10^{-8}) + 8) / 7$, cortado em [0, 1] | Piso $10^{-8}$, faixa $[10^{-8}, 10^{-1}]$ |
+| 4 | Objetivos | Spacing do arquivo | Desvio padrão das distâncias ao vizinho mais próximo, com objetivos normalizados | — |
+| 5 | Decisão | Diversidade geográfica dos layouts | Distância média entre as turbinas de pares de layouts, normalizada | — |
+
+As features 1 a 4 olham para a busca e para a **frente** (objetivos). A feature 5 é a única que olha para os **layouts** (espaço de decisão). Nenhuma gasta avaliação: todas usam só o arquivo Pareto e a população.
+
+O rascunho original está em [Espaço de Estados](Espaço%20de%20Estados%20427fd11a8083805f96f2f12f02f662d0.md).
+
+### Feature 1: consumo do orçamento, $FE/FE_{max}$
+
+- **Como:** `countRevalue / 1.000.000`.
+- **Para que serve:** informa se a busca está no início ou no fim, para que o agente aprenda uma política que muda com o tempo (por exemplo, explorar no começo e refinar no fim). Substitui o fator de decaimento da recompensa, descartado na D2.
+- **Precedentes:**
+  - **Guo et al. (2024), RL-DAS:** FEs/MaxFEs como feature de estado.
+  - **Guo et al. (2025), RLDE-AFL:** $s_{time} = t/T$, com uma camada própria na rede. ([guo_2025.pdf](papers/guo_2025.pdf))
+  - **Zong et al. (2025):** $t/T_{max}$ (feature 3 da Tabela I). ([Mengjie_zong_2025.pdf](papers/Mengjie_zong_2025.pdf))
+  - **Sharma et al. (2019):** orçamento restante $(FE_{max} - t)/FE_{max}$ (feature 4). ([mudita_sharma_2019.pdf](papers/mudita_sharma_2019.pdf))
+
+### Feature 2: estagnação, $\min(v/T_s, 1)$
+
+- **Como:**
+  1. A cada decisão, calcula o ganho relativo da janela, $\Delta HV / HV$.
+  2. Se $\Delta HV / HV < \varepsilon = 5 \times 10^{-5}$ (a janela melhorou o HV em menos de 0,005%), soma 1 ao contador $v$. Um ΔHV negativo, que ocorre quando o grid do arquivo descarta soluções, também conta.
+  3. Se passar do limiar, $v$ volta a zero.
+  4. A feature é $\min(v/20, 1)$: 0 = melhorou agora; 0,5 = parado há 10 decisões; 1 = parado há 20 decisões ou mais (~40 mil avaliações, 4% do orçamento).
+- **Para que serve:** avisa que a busca travou, o que pede uma troca de estratégia. O log ΔHV (feature 3) diz *quanto* subiu agora; a estagnação diz *há quanto tempo* não sobe.
+- **Origem de $T_s = 20$:** **Yousif et al. (2026)** usam um contador de iterações seguidas em que o melhor global não melhora e detectam estagnação quando ele passa de **20 iterações**. Adaptação nossa: lá o 20 dispara a reinicialização de 20% da população; aqui é o ponto em que a feature satura em 1, e a "iteração" é uma decisão do agente. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+- **Origem de $\varepsilon = 5 \times 10^{-5}$: teste nosso, em duas etapas.** A literatura usa $\varepsilon = 0$ (qualquer melhora conta), porque mede o melhor valor de um problema mono-objetivo. Aqui o HV do arquivo quase sempre sobe um pouco: com $\varepsilon = 0$, o contador quase nunca sairia de zero.
+
+  **Etapa 1, escolha do comportamento.** Nas janelas de 2.000 avaliações do teste da D3, com o HV normalizado pelos extremos observados nas frentes, a fração de janelas que contariam como paradas foi (A / 240):
+
+  | Fase | ε = 0 | ε = 10⁻⁵ | **ε = 10⁻⁴** | ε = 10⁻³ |
+  |---|---|---|---|---|
+  | Início (10–50 mil) | 0% / 0% | 0% / 0% | **0% / 0%** | 0–28% / 0–6% |
+  | Meio (100–400 mil) | 0–3% / 0–3% | 0–8% / 0–19% | **17–75% / 3–36%** | 69–89% / 17–92% |
+  | Fim (500–900 mil) | 0–19% / 0–14% | 28–58% / 11–36% | **75–92% / 33–78%** | 86–100% / 86–100% |
+
+  Nessa escala, só $10^{-4}$ separa as fases: zero no início, crescente no meio, alto no fim. Esse é o comportamento desejado.
+
+  **Etapa 2, recalibração com os limites da D5.** Com a régua da D5, mais larga, os ganhos de HV de uma janela ficam 2 a 3 vezes menores (a mediana de $\log_{10}\Delta HV$ desce de 0,1 a 0,5), e o mesmo $10^{-4}$ passaria a acusar estagnação mais cedo. O teste foi refeito (mesma montagem, novas execuções) e os ΔHV recalculados com os limites da D5:
+
+  | ε (limites da D5) | Início | Meio | Fim |
+  |---|---|---|---|
+  | 3 × 10⁻⁵ | 0% / 0% | 19–67% / 0–25% | 61–89% / 28–56% |
+  | **5 × 10⁻⁵** | **0–6% / 0%** | **22–75% / 3–36%** | **75–92% / 39–64%** |
+  | 10⁻⁴ | 0–11% / 0% | 42–92% / 6–42% | 81–94% / 47–75% |
+  | *Referência: 10⁻⁴ na escala da etapa 1 (teste refeito)* | *0–6% / 0%* | *22–83% / 3–36%* | *69–89% / 39–69%* |
+
+  Com os limites da D5, $5 \times 10^{-5}$ reproduz o comportamento escolhido na etapa 1. O ε é relativo ($\Delta HV/HV$), como o ΔHV relativo de Tian 2024 e de Zong (feature 9), mas isso **não** o torna independente da normalização: alargar a régua encolhe o ΔHV mais do que o HV. Por isso ele foi recalibrado, e precisa ser revisto se a normalização mudar.
+- **Outros precedentes de estagnação no estado:**
+  - **Zong et al. (2025):** $\upsilon/T_{max}$, gerações de estagnação (feature 4).
+  - **Sharma et al. (2019):** avaliações desde a última melhora do melhor valor, divididas por $FE_{max}$ (feature 6).
+
+### Feature 3: ganho de HV da última janela, em escala log
+
+- **Como:** o mesmo ΔHV da recompensa (D2), com a mesma normalização fixa, transformado para o estado:
+  1. piso: valores abaixo de $10^{-8}$ (inclusive zero e negativos) viram $10^{-8}$;
+  2. log: $\log_{10}$;
+  3. escala: a faixa $[-8, -1]$ vira [0, 1], com corte nas pontas.
+- **Para que serve:** mostra se o par atual está rendendo e qual é a tendência de convergência.
+- **Por que log:** o ΔHV de uma janela cai de ~$10^{-2}$ no início para ~$10^{-5}$–$10^{-7}$ no fim. Sem log, a rede vê "praticamente zero" em quase toda a execução e não distingue uma janela boa de uma ruim no fim, que é quando a escolha fica difícil. Exemplo: no fim, um par bom (ΔHV = 0,00004) e um ruim (0,000005) viram 0,004 e 0,0005 na escala linear, mas 0,60 e 0,45 na escala log. Nas janelas do teste da D3, escaladas para [0, 1], a variação entre janelas dentro de cada fase foi:
+
+  | Forma | Início | Meio | Fim |
+  |---|---|---|---|
+  | ΔHV bruto | 0,29 | 0,03 | **0,004** |
+  | ΔHV / HV (Tian, Zong) | 0,19 | 0,02 | **0,002** |
+  | **log₁₀(ΔHV)** | 0,05 | **0,16** | **0,17** |
+
+  Dividir pelo HV não resolve, porque o HV fica perto de 1.
+- **Só no estado:** a recompensa continua sendo o ΔHV linear (D2), cuja soma é o HV final.
+- **Precedentes:**
+  - **Zong et al. (2025):** ganho relativo de HV entre gerações como feature (feature 9).
+  - **Tian et al. (2024):** o mesmo ganho relativo, usado como recompensa. ([ye_tian_2024.pdf](papers/ye_tian_2024.pdf))
+  - **Tsai e Chiang (2026):** incluir a variação das métricas nas últimas gerações melhorou o estado; todas as variantes com estado superaram a sem estado. ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf))
+  - **Escala log:** **Guo et al. (2025)** representam os valores dos objetivos por mantissa e expoente ($y = \varpi \times 10^e$) porque a escala varia muito entre problemas, o que é, na prática, uma escala logarítmica. ([guo_2025.pdf](papers/guo_2025.pdf))
+
+### Feature 4: Spacing do arquivo
+
+- **Como:** desvio padrão das distâncias de cada solução do arquivo à vizinha mais próxima, com custo e potência normalizados pelos mesmos limites fixos da recompensa. 0 = perfeitamente uniforme.
+- **Para que serve:** mostra se a frente tem buracos ou aglomerados.
+- **Precedentes:**
+  - **Xue et al. (2025), QLMOEA/D-AWA:** o estado do Q-learning no MOEA/D vem das razões $Sp_t/Sp_{t-1}$ e $Pd_t/Pd_{t-1}$. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
+  - **Xue et al. (2024), QLMOEA/D-AOS:** Spacing e PD no MOEA/D com Q-learning para seleção de operadores.
+  - **Zong et al. (2025):** distância média ao vizinho mais próximo no espaço dos objetivos (feature 7).
+  - **Tsai e Chiang (2026):** Spacing é uma das 5 métricas candidatas a estado.
+- **Atenção:** quando o arquivo enche (300 soluções), o grid adaptativo já espalha as soluções, e o Spacing pode ficar quase constante. Só aparece rodando.
+
+### Feature 5: diversidade geográfica dos layouts
+
+- **Como:** para dois layouts $a$ e $b$, a distância de $a$ para $b$ é a média, sobre as turbinas de $a$, da distância até a turbina mais próxima de $b$ na mesma zona. A distância entre os dois é a média das duas direções. A feature é a média sobre os 4.950 pares da população (100 soluções), dividida pela diagonal do retângulo das fundações da zona para ficar em [0, 1].
+- **Para que serve:** é a única feature do espaço de decisão. Com a população concentrada, o crossover entre pais quase iguais gera cópias (24–48% dos filhos já saem idênticos a um pai, ver [discussao_reuniao.md](../discussao_reuniao.md)), e um par mais disruptivo (`random`, `worst`) faz mais sentido.
+- **Por que a versão geográfica, e não a de Hamming (mesma fundação ou não):** a de Hamming não sabe a que distância a turbina foi parar. Uma turbina movida para a fundação vizinha (160 m) conta igual a uma movida para o outro lado da zona (10 km). No WFLOP, a posição física determina o efeito esteira. As duas medem a mesma coisa, então só uma entra.
+- **Custo:** uma vez por decisão. Na instância A, ~6 milhões de distâncias por decisão, alguns segundos na execução inteira. Na 240, com mais turbinas, deve ficar abaixo de 10% do tempo; se pesar, calcula-se sobre uma amostra de pares.
+- **Precedentes:**
+  - **Yousif et al. (2026):** diversidade da população ($D_t$) no espaço de decisão, usada no estado e no peso entre o agente tabular e a DQN. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+  - **Yin e Xiang (2024), AdaW-DDQN:** distância euclidiana média da população no espaço de decisão como parte do estado. ([shihong_yin_AND_zhengrong_xiang.pdf](papers/shihong_yin_AND_zhengrong_xiang.pdf))
+- **Status:** entra no estado. Se a ablação por blocos for feita, a variante "sem o bloco Decisão" é o teste dela, sem execução extra.
+
+### O que saiu, e por quê
+
+| Feature | Origem | Motivo |
+|---|---|---|
+| $\lambda_{i1}$ do subproblema | Proposta para a opção B | Com a opção A (D1), o par vale para todos os subproblemas |
+| Taxa de sucesso de cada operador (6 valores) | Rascunho; Sharma 2019, RL-DAS | (1) Mede a coisa errada: na D1, a taxa de sucesso apontou o pior par (`movement`) como o melhor. (2) É redundante: a Q-network já aprende o valor de cada par pela recompensa. (3) Fica velha: com a opção A, só 2 dos 6 valores se atualizam por janela. (4) Crédito indefinido quando crossover e mutação são aplicados no mesmo filho. Os trabalhos de MOEA com DRL mais próximos (Tian 2024, Tsai 2026, Ming 2024 e 2025, Zong 2025) não usam histórico de operadores |
+| mFDC | Rascunho; RL-DAS | Hamming não enxerga geografia; no MOEA/D a população é espalhada pela frente de propósito; a versão multiobjetivo não tem precedente |
+| ΔD_H da elite | Rascunho; RL-DAS | "Top 10%" não tem definição clara com dois objetivos |
+| Entropia do grid ($H_{grid}$) | Rascunho | Mesma informação da diversidade de Hamming: $\bar D_H = \frac{2N}{N-1}\sum_j p_j(1-p_j)$ usa as mesmas frações $p_j$ |
+
+### Candidatas avaliadas e descartadas
+
+| Candidata | Precedente | Por que não entra |
+|---|---|---|
+| Amplitude da frente (cobertura dos extremos) | Zong (feature 8), Tsai (Spread), Ming 2025 ($d$) | Em 2 objetivos, os extremos já entram no HV, que guia a recompensa; o Spacing cobre a uniformidade |
+| Fração da população no arquivo ($r_{nd}$) | Zong (feature 6) | Informação de convergência, já dada pelo log ΔHV e pela estagnação |
+| Tendência do ΔHV nas últimas 5 decisões | Tsai (mdf/stddf em $T_{state} = 5$), Zong (janelas de 5) | Útil porque a recompensa é ruidosa (D3), mas a estagnação já acumula as janelas recentes. **É a primeira candidata a entrar** se a ablação mostrar falta de informação |
+
+### Cobertura das categorias da literatura
+
+| Categoria | Na literatura | No nosso estado |
+|---|---|---|
+| Tempo / orçamento | RL-DAS, Guo 2025, Zong, Sharma | Feature 1 |
+| Estagnação | Yousif, Zong, Sharma | Feature 2 |
+| Convergência | Ming 2024 (con), Tsai (distância ao ideal), Zong (HV), Shao 2024/2026, Hu 2023 | Feature 3 (velocidade de convergência) |
+| Distribuição da frente | Xue, Zong, Tsai | Feature 4 |
+| Diversidade no espaço de decisão | Yousif, Yin | Feature 5 |
+| Viabilidade | Ming, Shao, Hu | Não se aplica: as soluções são sempre viáveis (ver [wflop.md](../wflop.md#4-invariantes-de-viabilidade)) |
+| Histórico de operadores | Sharma, RL-DAS | Retirado (acima) |
+
+**Tamanho:** 5 dimensões, dentro da faixa da literatura. Tsai usa 2, Yousif e Ming 2024 usam 3, Tian 2024 usa 8 (com 2 objetivos), Zong 23 e Sharma 99. O Guo 2025 observa que os 99 do Sharma deixam o algoritmo lento.
+
+### Ablação do estado (secundária)
+
+Por blocos, como no RL-DAS: "sem o bloco Decisão" (sem a feature 5) e, opcionalmente, "com histórico de operadores", para mostrar se ele fazia falta. A ablação central do artigo continua sendo a do *cold-start*.
+
+### Pendências
+
+- **Estado do agente tabular:** decidido na [D10](#d10-estados-do-agente-tabular-melhora--diversidade-9-estados). A proposta original (estágio do orçamento × tendência do ΔHV) foi trocada por melhora × diversidade, como no Yousif 2026.
+- **Calibração:** ε e $T_s$ foram escolhidos com pares fixos e janelas independentes, e o teste não mede sequências de janelas seguidas. Conferir nas primeiras execuções com o agente.
+- **Limites da normalização:** definidos na [D5](#d5-normalização-dos-objetivos-limites-exatos-pela-instância). O ε foi recalibrado para eles ($5 \times 10^{-5}$, feature 2). A faixa $[10^{-8}, 10^{-1}]$ da feature 3 foi conferida e mantida: com os limites da D5, os valores vão do piso ($10^{-8}$) até ~$10^{-1,8}$ (maior ganho, no início), e a variação entre janelas dentro de cada fase fica entre 0,06 e 0,23, igual à da normalização anterior. A ponta entre $10^{-1,8}$ e $10^{-1}$ fica sem uso em A e 240 e serve de margem para instâncias com ganhos maiores no início.
+
+---
+
+## D5. Normalização dos objetivos: limites exatos pela instância
+
+### Por que normalizar
+
+O MOEA/D atual não precisa de normalização, exceto no Tchebycheff (problema 2 de [problemas_conhecidos.md](../problemas_conhecidos.md)): a dominância, usada no arquivo, não depende de escala, e o grid do arquivo tem a sua própria normalização interna, com limites que mudam ao longo da execução e servem só para escolher a solução descartada ([BoundedParetoSet.cpp](../../src/moead/src/adaptive_grid/BoundedParetoSet.cpp)). O código também não calcula HV.
+
+O **agente** precisa de normalização, porque usa números que dependem da escala:
+
+| Onde | Problema sem normalizar |
+|---|---|
+| Recompensa (ΔHV, D2) | O HV é uma área em "reais × kW". O mesmo progresso daria recompensas de tamanhos diferentes em instâncias diferentes |
+| Spacing (feature 4, D4) | Distância entre soluções: as diferenças de custo (milhões) apagariam as de potência (milhares) |
+| ε e faixa do log (D4) | Números fixos, que só fazem sentido com o HV sempre na mesma escala |
+
+### Decisão
+
+Cada objetivo é convertido para [0, 1] com $(\text{valor} - \text{mínimo}) / (\text{máximo} - \text{mínimo})$, usando **limites exatos calculados a partir dos arquivos da instância**, uma vez, antes da busca:
+
+| | Mínimo | Máximo |
+|---|---|---|
+| **Custo** | Soma das $N_{turb}(z)$ fundações mais baratas de cada zona $z$ (o layout mais barato possível) | Soma das $N_{turb}(z)$ fundações mais caras de cada zona (o layout mais caro possível) |
+| **Potência** | 0 | Todas as turbinas, móveis e fixas, produzindo sem esteira: $0{,}6127 \cdot U^3 \cdot (n \cdot P_{móvel} + F \cdot P_{fixa})$ |
+
+- Custo é minimizado e potência é maximizada; na escala normalizada, a potência entra como $1 - p_{norm}$ para o HV.
+- **Ponto de referência do HV: (1, 1)** na escala normalizada. Como os limites são exatos, toda solução viável fica dentro do quadrado, e o HV fica em [0, 1].
+- Os limites ficam fixos durante toda a execução (D2), e o mesmo cálculo vale para recompensa, estado e avaliação final.
+- $P_{móvel}$ e $P_{fixa}$ são os valores que o próprio código lê das curvas das turbinas para o vento da execução (`power` e `powerFxd` em [instance_info.cpp](../../src/moead/instance_info.cpp)).
+
+### Teste
+
+Os limites foram comparados com as frentes finais das 45 execuções do teste da D1 (9 pares × 5 execuções por instância, 1.000.000 de avaliações, 10 m/s e 30°):
+
+| Limite | A | 240 |
+|---|---|---|
+| Custo mínimo | 50.571.871, **igual** ao mínimo das frentes | 151.415.741, **igual** ao mínimo das frentes |
+| Custo máximo | 110.840.523 (frentes até 88.831.775) | 222.177.122 (frentes até 193.027.474) |
+| Potência máxima sem esteira | 496.901 (frentes até 463.649) | 663.944 (frentes até 655.891) |
+| Potência mínima = 0 | Frentes a partir de 216.794 | Frentes a partir de 88.886 |
+| **Faixa ocupada pela frente na escala** | Custo 0–63%; potência 44–93% | Custo 0–59%; potência 13–99% |
+
+Nenhuma solução sai da faixa, e a frente ocupa uma parte grande da escala nos dois objetivos, sem ficar comprimida num canto.
+
+### Alternativas descartadas
+
+| Alternativa | Problema |
+|---|---|
+| Ideal e nadir do arquivo, atualizados a cada geração (sugestão original do problema 2) | Os limites mudam durante a execução: HV(t) e HV(t−1) ficam em escalas diferentes e a soma das recompensas deixa de ser o HV final (D2) |
+| Limites da população inicial | As soluções boas saem da faixa. A potência mínima da população inicial ficou **acima** da potência das soluções mais baratas da frente final: com ela, a frente iria a −16% (A) e −31% (240) da escala |
+| Extremos de execuções de referência | Não existem para uma instância nova, e acoplariam a escala a resultados anteriores |
+
+### Pendências
+
+- **Recalibração de ε e da faixa do log (D4): feita.** Com estes limites, o ε passou de $10^{-4}$ para $5 \times 10^{-5}$, e a faixa $[10^{-8}, 10^{-1}]$ foi mantida (detalhes na feature 2 e nas pendências da D4). $T_s = 20$ não depende da normalização.
+- **Avaliação final do artigo:** resolvida na [D6](#d6-hv-reportado-no-artigo-normalização-usual).
+- O texto do problema 2 em [problemas_conhecidos.md](../problemas_conhecidos.md), que recomendava normalizar "pelos pontos ideal e nadir do arquivo", foi atualizado para apontar para esta decisão.
+
+---
+
+## D6. HV reportado no artigo: normalização usual
+
+### Decisão
+
+As tabelas de resultados do artigo reportam o **HV usual de comparação**: para cada instância, depois de todas as execuções, junta-se as frentes finais de todas as configurações comparadas, toma-se o menor e o maior custo e a menor e a maior potência entre elas, normaliza-se com esses extremos e calcula-se o HV de cada execução com o ponto de referência em 1,1. É a mesma régua da tabela de HV da D1.
+
+O HV da D5 continua sendo o do **agente** (recompensa e estado), porque precisa de limites conhecidos antes da execução. Ele pode entrar no artigo como complemento, para mostrar que a conclusão não depende da régua.
+
+### Por que a usual
+
+| | HV usual (extremos das frentes comparadas) | HV da D5 (limites da instância) |
+|---|---|---|
+| Régua | Ajustada à região onde as frentes estão | Mais larga: custo até o layout mais caro, potência desde 0 |
+| Diferenças entre configurações | Ficam visíveis (ex.: 1,110 contra 1,074 na D1) | Ficam comprimidas, com números menores e mais próximos |
+| Familiaridade | É o que os revisores esperam e o que os artigos da área reportam | Própria deste trabalho |
+| Limitação | A régua depende de quem está na comparação: uma configuração nova com frente mais extensa muda os extremos e todos os números | Nenhuma de comparação, mas não é o padrão |
+
+### Referências do procedimento
+
+- **Ponto de referência um pouco pior que o nadir:** é a prática usual da área, *"a slightly worse point than the nadir point is usually used for hypervolume calculation in the EMO community"* (Ishibuchi et al., 2018, resumo). Os mesmos autores mostram que essa escolha funciona bem para frentes triangulares, como as frentes lineares com 2 objetivos, e pode falhar em frentes triangulares invertidas, que aparecem com 3 ou mais objetivos (Ishibuchi et al., 2017, resumo). Com 2 objetivos, o 1,1 é adequado. Lidos só os resumos, pelo Consensus.
+- **Normalização pelo nadir com fator 1,1:** Xue et al. (2025) normalizam os objetivos por $1{,}1 \times z^{nad}$ para o HV. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
+- **Ponto de referência (1, 1) em objetivos normalizados:** Yin e Xiang (2024). ([shihong_yin_AND_zhengrong_xiang.pdf](papers/shihong_yin_AND_zhengrong_xiang.pdf))
+- **Por que os extremos das frentes comparadas:** nos benchmarks (ZDT, DTLZ, WFG), o ideal e o nadir vêm da frente verdadeira, que é conhecida. No WFLOP ela não é, e a estimativa usual é a união das frentes obtidas, como já faz o roadmap para a frente de referência do IGD. Falta uma referência que descreva esse procedimento para problemas com frente desconhecida (candidata: o survey de Shang et al., 2020, ainda não conferido).
+
+### Cuidados
+
+- Fixar o conjunto de configurações comparadas (ablação do *cold-start*, baselines e testes de sensibilidade) antes de calcular a régua de cada instância, e calcular todos os HVs com a mesma régua.
+- Registrar os extremos usados por instância junto com os resultados, para que os números possam ser reproduzidos.
+
+---
+
+## D7. Modelo de RL: Double DQN
+
+### Decisão
+
+A parte profunda do Dual-Agent é um **Double DQN**: o DQN do Yousif et al. (2026), com o alvo calculado como no Double DQN (a rede online escolhe a ação do próximo estado e a rede alvo avalia essa ação). Entrada: as 5 features da D4. Saída: 9 valores Q, um por par (3 crossovers × 3 mutações).
+
+### Hiperparâmetros
+
+Os valores vêm da literatura, sem ajuste fino próprio. Tsai e Chiang (2026) mostram que, num cenário como o nosso, faixas largas de lr, γ, batch, tamanho da rede e atualização da rede alvo dão desempenho estatisticamente igual (Tabela 4 do artigo), o que justifica usar os valores publicados.
+
+| # | Hiperparâmetro | Papel no modelo | Influência | Valor | Origem |
+|---|---|---|---|---|---|
+| 1 | Arquitetura | Tamanho da rede que estima o Q de cada par | Pequena não aprende a relação estado → ação; grande precisa de muitos dados | MLP, 2 camadas ocultas × 64, ReLU, saída linear | Yousif 2026; Tsai 2026 (testou de [4, 4] a [1024, 1024] e usou [64, 64]) |
+| 2 | Otimizador e taxa de aprendizado | Tamanho de cada passo de ajuste da rede | Alta: instável; baixa: aprende devagar, o que pesa com ~500 transições | Adam, lr = 0,001 | Yousif 2026; Tsai 2026 testou de 10⁻⁴ a 0,1 |
+| 3 | Batch | Transições usadas em cada atualização | Pequeno: atualização ruidosa; grande: mais lento | 32 | Yousif 2026; Tsai 2026 (testou de 8 a 128 e usou 32) |
+| 4 | Replay buffer | Memória de transições usada no treino | Pequeno esquece; grande mantém experiências antigas | 10.000 (na prática guarda as ~500 transições da execução, D3) | Yousif 2026 |
+| 5 | Início do treino | Quando a rede começa a treinar | Cedo demais treina com pouquíssimos dados | Quando o buffer tiver 32 transições (~32ª decisão) | Yousif 2026: treina quando $\lvert M \rvert \geq m$, com $m$ = batch |
+| 6 | Frequência de treino | Atualizações da rede por decisão | Mais atualizações aproveitam os dados, mas podem sobreajustar | 1 por decisão | Yousif 2026: *"updated after every iteration"* |
+| 7 | Atualização da rede alvo | De quanto em quanto tempo a rede alvo copia a online | Estabiliza o alvo; rara demais deixa o alvo desatualizado | A cada 10 decisões | Tsai 2026 (testou 10, 50 e 100, sem diferença relevante) |
+| 8 | Fator de desconto γ | Peso das recompensas futuras; horizonte efetivo ≈ 1/(1 − γ) decisões | Baixo: míope; alto: aprende mais devagar e sofre mais com ruído | 0,9 (≈ 10 decisões, ≈ 20 mil avaliações) | Tsai 2026 (0,9) e Tian 2024 (0,9), os dois mais próximos do nosso caso. Outros: Zhao 2026 0,95; Xue 2025 0,8; Guo 2025 0,99 |
+| 9 | Função de perda | Erro entre o Q previsto e o alvo | — | Erro quadrático (MSE) | Tian 2024 (Eq. 2); Yin 2024 (Eq. 19) |
+| 10 | Escala da recompensa | Multiplica o ΔHV antes do treino | O ΔHV fica entre 10⁻² e 10⁻⁶; valores Q muito pequenos atrapalham o treino | × 100 | Zong 2025 multiplica a recompensa por 100; Yousif normaliza as recompensas, sem informar o fator. **O valor exato é nosso** |
+| 11 | Exploração (ε) | Probabilidade de escolher um par ao acaso | Muita desperdiça orçamento; pouca deixa de testar pares | **A decidir** | Ligada ao *cold-start* e ao Dual-Agent (pendências) |
+
+Alvo do Double DQN (van Hasselt et al., 2016): $y = r + \gamma\, Q_{alvo}\big(s', \arg\max_a Q_{online}(s', a)\big)$.
+
+**Origem dos valores:** 1 a 9 vêm da literatura; 10 tem precedente, mas o número é nosso; 11 está em aberto.
+
+**γ = 0,9 e a D2:** com γ < 1, o agente maximiza o ganho de HV das próximas ~10 decisões, e não o da execução inteira. A propriedade "soma das recompensas = HV final" da D2 vale exatamente só com γ = 1. A escolha de 0,9 se apoia em dois pontos: é o valor dos dois trabalhos mais próximos, e a D2 mostrou que, para o HV, o ganho de curto prazo aponta na mesma direção do resultado final (a ordem dos pares aos 100 mil avaliações já é a ordem final).
+
+### Por que Double DQN
+
+1. **A variante pouco importa num cenário como o nosso.** Tsai e Chiang (2026), o trabalho mais parecido (MOEA, decisão por geração, poucas ações, estado compacto), testaram DQN, Double DQN, Dueling DQN, PER e Noisy DQN: *"The performance of all DRL models is similar. It may be due to the effective state representation and the small number of actions that enable the standard DQN to learn the optimal policy easily."* ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf))
+2. **A nossa recompensa é ruidosa** (D3: τ ≤ 0,5 entre repetições). O DQN padrão calcula o alvo com o máximo dos valores Q estimados, e com estimativas ruidosas esse máximo superestima o valor. O Double DQN corrige isso só no cálculo do alvo, sem custo extra.
+3. **É a menor mudança em relação à base do artigo.** O Yousif usa DQN padrão; no texto do artigo, fica "o DQN do Yousif, com o alvo do Double DQN".
+4. **A variante não é a contribuição.** A contribuição é o Dual-Agent para o *cold-start*; uma rede mais simples deixa menos a justificar.
+
+### Alternativas descartadas
+
+| Alternativa | Motivo |
+|---|---|
+| Só Q-learning tabular | Exige discretizar o estado de forma grosseira. No Dual-Agent, o tabular já é a parte que atua no início da busca |
+| LSTM | O estado da D4 já carrega a memória necessária (estagnação, ΔHV da janela). Jeong e Song (2025), citado no rascunho, usam LSTM **supervisionada** (perda de entropia cruzada binária, treino *offline*), e não aprendizado por reforço |
+| PPO | *On-policy*: descarta as transições a cada atualização. Com ~500 transições por execução (D3), sobra pouco dado. O RL-DAS (Guo 2024) e o RLDE-AFL (Guo 2025) usam PPO, mas treinam *offline* em muitas instâncias |
+| DQN padrão | Superestima o valor com recompensa ruidosa; a correção do Double DQN não custa nada |
+| Dueling DQN | Muda a arquitetura da rede; o Tsai mostrou que não traz ganho num cenário como o nosso. O Yin 2024 compara AdaW-DDQN com MOEA/D-DQN, que são algoritmos diferentes, sem isolar o efeito do Dueling |
+
+### Precedentes na literatura
+
+| Variante | Trabalhos |
+|---|---|
+| DQN padrão | Yousif 2026 (base do Dual-Agent), Ming 2024 e 2025, Tian 2024, Tsai 2026 |
+| Double DQN | Sharma 2019 (DE-DDQN) ([mudita_sharma_2019.pdf](papers/mudita_sharma_2019.pdf)), Tahernezhad-Javazm 2024 (R2-RLMOEA) ([Tahernezhad-Javazm.pdf](papers/Tahernezhad-Javazm.pdf)) |
+| Dueling DQN | Yin e Xiang 2024 (AdaW-DDQN) ([shihong_yin_AND_zhengrong_xiang.pdf](papers/shihong_yin_AND_zhengrong_xiang.pdf)) |
+| PPO | Guo 2024 (RL-DAS) ([guo_2024.pdf](papers/guo_2024.pdf)), Guo 2025 (RLDE-AFL) ([guo_2025.pdf](papers/guo_2025.pdf)) |
+
+A sigla "DDQN" é ambígua: Sharma e Tahernezhad a usam para *Double* DQN, e Yin para *Dueling* DQN.
+
+### Hiperparâmetros da literatura (conferidos nos PDFs)
+
+| Parâmetro | Yousif 2026 (DQN) | Tsai 2026 (DQN) | Zhao 2026 (Q tabular) | Guo 2024, RL-DAS (PPO) | Jeong e Song 2025 (LSTM supervisionada) |
+|---|---|---|---|---|---|
+| Rede | MLP 2 × 64, ReLU, saída linear | 2 × 64 (testaram de [4, 4] a [1024, 1024]) | — | Não informado no texto | 3 camadas LSTM × 16 unidades |
+| Otimizador / lr | Adam, 0,001 | 0,005 (testaram de 10⁻⁴ a 0,1) | α = 0,1 | 10⁻⁵ (ator e crítico) | Adam, 0,001, com redução automática |
+| γ | Não informado (só "entre 0 e 1") | 0,9 (testaram 0,1, 0,5 e 0,9) | 0,95 | Não informado no texto | Não se aplica |
+| Batch | 32 | 32 (testaram de 8 a 128) | — | 16 instâncias por lote, 200 épocas | 32 sequências de 100 |
+| Buffer / dados | Replay de 10.000 | Replay | — | *On-policy* | Treino *offline* (80/20) |
+| Rede alvo | Não informado | Atualizada a cada 10 | — | — | — |
+| Exploração | ε-greedy com decaimento de ε₀ a ε_min | ε = 1, −0,15 a cada 10% do orçamento, após *warm-up* de 25% em rodízio | ε de 0,9 a 0,1, linear | Política estocástica | Não se aplica |
+
+Correções em relação ao [rascunho](Modelo%20de%20Reinforcement%20Learning%20429fd11a808380dd8b58f75d2e43fd4e.md): o γ = 0,99 atribuído ao Yousif não aparece no artigo; o Zhao informa γ = 0,95 e α = 0,1; os valores do RL-DAS no rascunho (lr = 3 × 10⁻⁴, 2 × 128, buffer de 2.048 a 4.096, batch de 64, entropia de 0,01) não aparecem no artigo, que usa lr = 10⁻⁵ e lotes de 16 instâncias; o Jeong e Song não usa *policy gradient* nem Dirichlet (o Dirichlet é de um baseline que eles comparam).
+
+### Pendências
+
+- **Exploração (ε):** o ε de 0,9 a 0,1 do Zhao, aplicado a ~500 decisões, deixaria cerca de metade das decisões aleatórias, que é o desperdício do *warm-up* aleatório que o artigo critica. O início aleatório da configuração 2 foi decidido na [D8](#d8-início-aleatório-da-configuração-2-30-do-orçamento); a exploração do agente tabular e da DQN continua em aberto (pendências da D8).
+- **Escala da recompensa:** conferir nas primeiras execuções se o fator 100 deixa os valores Q numa faixa razoável.
+- **Roadmap:** a seção do modelo em [roadmap_cec_drl_operators.md](roadmap_cec_drl_operators.md) fala em *Dueling DDQN* e precisa ser atualizada para Double DQN.
+
+---
+
+## D8. Início aleatório da configuração 2: 30% do orçamento
+
+### Contexto: o que a tese compara
+
+A pergunta do artigo é se começar com um agente que já decide (o tabular do Dual-Agent) é melhor do que começar decidindo ao acaso ([roadmap](roadmap_cec_drl_operators.md#33-diferença-entre-as-configurações-2-e-3)):
+
+| | Configuração 2: DRL sem mitigação (estado da arte) | Configuração 3: Dual-Agent (proposta) |
+|---|---|---|
+| Início da busca | Decide **ao acaso** até juntar dados | O **agente tabular** decide desde a geração 0 |
+| Depois | A DQN assume | A DQN assume aos poucos |
+
+A única diferença entre as duas tem que ser o início. Por isso o início aleatório da configuração 2 tem que ser **o da literatura**: se for curto ou longo demais por escolha nossa, o baseline deixa de representar o estado da arte, e um revisor pode dizer que ele foi enfraquecido.
+
+### Decisão
+
+- **Configuração 2:** as decisões dos primeiros **30% do orçamento** (300 mil avaliações, as primeiras ~150 das ~500 decisões, D3) são sorteadas uniformemente entre os 9 pares. Depois, a DQN (D7) assume.
+- **Teste de sensibilidade:** a configuração 2 também roda com **5%** de início aleatório (50 mil avaliações, ~25 decisões). Se a proposta ganhar também do aquecimento curto, o resultado não depende de um baseline com aquecimento longo.
+
+### Por que 30%
+
+| Trabalho | Início antes da DQN | Tipo |
+|---|---|---|
+| **Tian et al. (2024)** | **30%** das gerações: *"the parameter λ is set to 30% of the total number of generations"* | **Ações aleatórias** (*"an environmental selection strategy is selected randomly at earlier stages"*), depois DQN ([ye_tian_2024.pdf](papers/ye_tian_2024.pdf)) |
+| Tsai e Chiang (2026) | 25% do orçamento ($T_{warmup}$ = 25% FE_max) | **Rodízio** entre as ações (A → B → C → A), depois ε a partir de 1 ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf)) |
+| Ming et al. (2024) | Até o buffer atingir o tamanho mínimo ($r_{sep}$) | **Ações aleatórias**, depois DQN ([ming_2024.pdf](papers/ming_2024.pdf)) |
+
+O Tian é o que corresponde exatamente ao que a configuração 2 representa: ações **aleatórias** no início, DQN num MOEA, decisão por geração. O Tsai usa um valor próximo (25%), mas com rodízio, que é outro tipo de aquecimento. O Ming define o início pelo tamanho do buffer, e não por uma fração do orçamento.
+
+### Pendências
+
+O resto da exploração ainda está em aberto e depende do desenho do Dual-Agent:
+
+- **Agente tabular (configuração 3):** decidido na [D9](#d9-exploração-do-agente-tabular-ε₀--01-linear-até-0).
+- **Tabela inicial do agente tabular:** decidida na [D13](#d13-tabela-inicial-do-agente-tabular-par-nunca-usado-tem-prioridade): par nunca usado tem prioridade, com desempate começando pelo par padrão (e não pelo melhor par da D1, o que seria vazamento de informação).
+- **DQN, quando decide:** decidida na [D15](#d15-exploração-da-dqn-o-mesmo-ε-do-tabular).
+- **Transição tabular → DQN (β(t)):** decidida na [D14](#d14-transição-tabular--dqn-passagem-definitiva-até-30-do-orçamento).
+
+---
+
+## D9. Exploração do agente tabular: ε₀ = 0,1, linear até 0
+
+### Decisão
+
+O agente tabular da configuração 3 usa **ε-greedy com ε₀ = 0,1, caindo linearmente até 0** ao longo da execução:
+
+$$
+\varepsilon(t) = \varepsilon_0 \left(1 - \frac{t}{T}\right), \qquad \varepsilon_0 = 0{,}1
+$$
+
+com $t$ = decisão atual e $T$ = total de decisões (~500, D3). Em cada decisão, com probabilidade ε o par é sorteado entre os 9; caso contrário, é o de maior valor na tabela.
+
+### O que isso dá no nosso caso
+
+| Decisão | ε | Chance de escolher ao acaso |
+|---|---|---|
+| 1ª | 0,10 | 10% |
+| 250ª | 0,05 | 5% |
+| 500ª | 0,00 | nunca |
+
+- Execução inteira: média de 0,05, ou **~25 escolhas ao acaso em 500**.
+- Primeiras 150 decisões (o período do início aleatório da configuração 2, D8): ε de 0,10 a 0,07, média de ~0,085, ou **~13 escolhas ao acaso**, contra **150** na configuração 2. Essa diferença é o centro da tese.
+
+### Por que o valor do Yousif
+
+1. **É a base do Dual-Agent.** O Yousif et al. (2026) usa exatamente esse cronograma no seu Q-learning (Eq. 22: *"the initial value of ε0 was set to 0.1"*), o que mantém a proposta fiel ao precedente da arquitetura e evita um valor nosso. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+2. **É coerente com a tese.** Pouca exploração significa poucas decisões às cegas, que é o que o agente tabular deve oferecer em comparação ao início aleatório.
+3. **Tem outro precedente no MOEA/D.** O Xue et al. (2025) usa ε = 0,1 fixo no Q-learning do QLMOEA/D-AWA. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
+
+O ε de 0,9 a 0,1 do rascunho vem do Zhao et al. (2026), um hiper-heurístico tabular sem agente profundo. Aplicado a ~500 decisões, ele deixaria cerca de metade das decisões ao acaso, que é o desperdício que o artigo critica.
+
+### Risco e como a ablação o controla
+
+Com pouca exploração e a tabela começando com preferência pelo par padrão, o tabular pode quase não experimentar os outros 8 pares, e a configuração 3 viraria, na prática, "MOEA/D padrão no início". A ablação do [roadmap](roadmap_cec_drl_operators.md#41-configurações) separa os efeitos:
+
+- **Configuração 1:** MOEA/D com o par padrão fixo (`onepoint` + `random`) do início ao fim, sem agente.
+- **Configuração 3b:** só o agente tabular, sem DQN.
+
+Se a configuração 3 ganhar da 1, o ganho não vem só do par padrão.
+
+---
+
+## D10. Estados do agente tabular: melhora × diversidade, 9 estados
+
+### O que são
+
+O agente tabular guarda uma tabela com uma linha por situação da busca (estado) e uma coluna por par de operadores (ação). Cada célula é a nota (valor Q) do par naquela situação. A cada decisão, ele descobre em que linha está, escolhe o par de maior nota (ou um ao acaso, com probabilidade ε, D9) e, depois da recompensa, atualiza só aquela célula. Como as features da D4 são contínuas, elas são agrupadas em faixas, e cada combinação de faixas é uma linha.
+
+### Decisão
+
+| Dimensão | Feature (D4) | Faixas |
+|---|---|---|
+| Melhora | Feature 3: $\log_{10}\Delta HV$ escalado para [0, 1] | Baixa [0; 1/3), média [1/3; 2/3), alta [2/3; 1] |
+| Diversidade | Feature 5: diversidade geográfica dos layouts | Baixa, média, alta. **Limites a medir** em execuções do MOEA/D padrão (configuração 1) e depois fixos |
+
+São **9 estados × 9 pares = 81 células**. As colunas são as mesmas 9 ações da DQN (D7).
+
+### Por que melhora × diversidade
+
+- **É o estado do Yousif 2026,** a base do Dual-Agent: *"Each state St = [Dt, It] in the table"*, com diversidade da população e taxa de melhora *"binned into discrete levels"*. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+- **O estágio do orçamento, proposto antes na D4, não serve ao tabular:** na configuração 3, o tabular decide principalmente no início, quando o estágio vale sempre "início".
+- **O Xue 2025** usa a mesma estrutura de 3 × 3 = 9 estados (variação do Spacing × variação da diversidade) no Q-learning do MOEA/D. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
+
+### Por que 81 células não é grande nem pequeno demais
+
+| Trabalho | Estados × ações | Células | Decisões por execução | Visitas por célula |
+|---|---|---|---|---|
+| Xue 2025 | 9 × 6 | 54 | ~300 a 1.000 | ~6 a 18 |
+| Zhao 2026 | 10 × 8 | 80 | ~1.000 | ~12 |
+| Chu e Tian 2025 | 20 × 10 | 200 | — | — |
+| **Nosso** | **9 × 9** | **81** | **~500** | **~6** |
+
+No período em que o tabular decide (por exemplo, as primeiras ~150 decisões), seriam menos de 2 visitas por célula se todas as linhas fossem usadas. Mas, no início, a melhora fica quase sempre na faixa "alta" (teste da D3), e só 3 das 9 linhas aparecem: na prática, ~27 células com ~5 visitas cada. As outras linhas passam a ser usadas quando a busca desacelera, o que importa na configuração 3b (só o tabular, a execução inteira). A tabela fica pequena quando há poucos dados e completa depois.
+
+Se o BlockCopy sair do conjunto de ações (D1), a tabela fica com 9 × 6 = 54 células, como a do Xue.
+
+### Pendências
+
+- **Medir os limites das faixas de diversidade** em execuções do MOEA/D padrão.
+- **Tabela inicial:** decidida na [D13](#d13-tabela-inicial-do-agente-tabular-par-nunca-usado-tem-prioridade).
+
+---
+
+## D11. Taxa de aprendizado do agente tabular: α = max(1/n, 0,1)
+
+### O que é
+
+O α diz quanto a nota de uma célula muda a cada recompensa nova. Na atualização do Q-learning,
+
+$$
+Q(s,a) \leftarrow Q(s,a) + \alpha \left[\, r + \gamma \max_{a'} Q(s',a') - Q(s,a) \,\right],
+$$
+
+α = 0,1 move a nota 10% em direção ao alvo, e α = 1 a substitui pelo alvo.
+
+### Decisão
+
+$$
+\alpha = \max\!\left(\frac{1}{n(s,a)},\; 0{,}1\right)
+$$
+
+com $n(s,a)$ = número de visitas à célula, contando a atual.
+
+| Visita à célula | α | Efeito |
+|---|---|---|
+| 1ª | 1 | A nota passa a ser o primeiro alvo; o valor inicial sai |
+| 2ª | 1/2 | Média dos 2 primeiros alvos |
+| 5ª | 1/5 | Média dos 5 |
+| 10ª em diante | 0,1 | Valor da literatura |
+
+### Por que não o α = 0,1 fixo
+
+Com α fixo, depois de $k$ visitas a nota ainda carrega $(1-\alpha)^k$ do valor inicial. No período em que o tabular decide, cada célula usada recebe ~5 visitas (D10):
+
+| α fixo | Peso do valor inicial após 5 visitas |
+|---|---|
+| 0,1 | 59% |
+| 0,3 | 17% |
+| 0,5 | 3% |
+
+Com 0,1, quando a DQN assumir, as notas do tabular ainda seriam mais valor inicial do que aprendizado, o que esvazia o argumento da tese de que o tabular aprende com poucas amostras. O Xue 2025 e o Zhao 2026 usam 0,1 com mais visitas por célula (~6 a 18) e com o tabular atuando a execução inteira.
+
+Com $1/n$, a nota é a **média dos alvos recebidos**: aprende rápido e não é dominada por uma recompensa ruidosa isolada (D3). O piso de 0,1 mantém o tabular se adaptando depois, porque a busca muda ao longo da execução.
+
+### Origem
+
+- **$1/n$:** média incremental, o método padrão para estimar valores de ação a partir de amostras (Sutton e Barto, 2018, cap. 2). É o mesmo princípio dos bandits de seleção de operadores, como o FRRMAB (Li et al., 2014).
+- **Piso de 0,1:** Xue et al. (2025) e Zhao et al. (2026), ambos com α = 0,1 no Q-learning tabular. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf), [haoyi_zhao.pdf](papers/haoyi_zhao.pdf))
+- **A combinação das duas é nossa**, e o artigo deve dizer isso.
+
+### Consequência para a tabela inicial
+
+Com α = 1 na primeira visita, o valor inicial de uma célula desaparece assim que ela é visitada. A tabela inicial passa a importar só para as células **ainda não visitadas**, isto é, para decidir quais pares o agente experimenta antes de ter dados. Isso simplifica a próxima decisão.
+
+---
+
+## D12. Fator de desconto do agente tabular: γ = 0,9
+
+### Decisão
+
+O agente tabular usa **γ = 0,9**, o mesmo da DQN (D7). O horizonte efetivo é de ~10 decisões (~20 mil avaliações).
+
+### Por que o mesmo γ da DQN
+
+- **Os dois agentes aprendem com as mesmas recompensas e transições:** o buffer é compartilhado ([roadmap](roadmap_cec_drl_operators.md), seção 3.2).
+- **No Yousif 2026, os dois trocam conhecimento:** as experiências do Q-learning alimentam o buffer da DQN, e a DQN *"distilled DQN knowledge improves the Q-table entries"*. Para que as notas dos dois sejam comparáveis, elas precisam estar na mesma escala, e o γ define essa escala: o valor Q é a soma descontada das recompensas futuras. Com γ diferentes, a mesma situação teria notas em escalas diferentes. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+
+### Origem do valor
+
+- **O Yousif não informa o γ:** o texto diz só *"a number range in [0,1]"*, e a tabela de sensibilidade lista a faixa [0, 1].
+- **0,9** vem de Tsai e Chiang (2026) e Tian et al. (2024), os dois trabalhos mais próximos do nosso (D7).
+- No Q-learning tabular da literatura, o Xue 2025 usa 0,8 e o Zhao 2026, 0,95. O 0,9 fica entre os dois. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf), [haoyi_zhao.pdf](papers/haoyi_zhao.pdf))
+
+---
+
+## D13. Tabela inicial do agente tabular: par nunca usado tem prioridade
+
+### O problema
+
+Com o α da D11, o valor inicial de uma célula some na primeira visita. Ele só decide quais pares o agente experimenta **antes de ter dados**. Com a tabela em 0 e uma preferência pelo par padrão (proposta original do [roadmap](roadmap_cec_drl_operators.md), seção 3.2):
+
+1. o agente usa o par padrão, que recebe uma recompensa positiva (o ΔHV quase sempre é positivo, D2);
+2. a nota dele fica acima de 0, e os outros 8 pares continuam em 0;
+3. o agente quase nunca experimenta os outros, só pelo ε (D9).
+
+O tabular viraria "o MOEA/D padrão com um pouco de sorteio", e a configuração 3 tenderia a ficar igual à configuração 1, o que impediria o experimento de testar a tese.
+
+### Decisão
+
+**Num estado, um par que ainda não foi usado naquele estado tem prioridade sobre qualquer par já usado.** Quando todos os 9 já foram usados naquele estado, o agente escolhe o de maior nota (ou um ao acaso, com probabilidade ε, D9).
+
+- **Desempate entre pares nunca usados:** a ordem começa pelo par padrão (`onepoint` + `random`) e segue a ordem fixa dos 9 pares. Assim, a primeira decisão da execução é a do MOEA/D padrão.
+- Na implementação, isso equivale a iniciar as células com um valor maior que qualquer nota possível (valores iniciais otimistas); a regra dispensa escolher esse número.
+
+### Custo
+
+No início da busca, só ~3 dos 9 estados aparecem (D10). São 3 × 9 = **~27 decisões de experimentação**, cada par uma vez em cada situação, contra **150 decisões ao acaso** no início da configuração 2 (D8). Os pares ruins (por exemplo, `onepoint` + `movement`) entram nessa experimentação: ~3 decisões cada no início, ~6 mil avaliações por par, de 1.000.000.
+
+### Precedentes
+
+- **Valores iniciais otimistas:** técnica padrão para fazer o agente experimentar todas as ações antes de escolher (Sutton e Barto, 2018, seção 2.6).
+- **UCB1 (Auer et al., 2002):** o algoritmo começa com *"Initialization: Play each machine once"* e só depois escolhe pelo índice média + bônus, $\bar{x}_j + \sqrt{2 \ln n / n_j}$ (Figura 1 do artigo, p. 237). A regra da D13 é o mesmo princípio, aplicado dentro de cada estado da tabela. ([peter_auer_202.pdf](papers/peter_auer_202.pdf))
+- **FRRMAB (Li et al., 2014):** seleção de operadores no MOEA/D com bandit baseado em UCB. Não conferido no texto completo se o FRRMAB também aplica cada operador uma vez antes de comparar.
+- O aquecimento em rodízio do Tsai e Chiang (2026) também experimenta todas as ações de forma organizada, mas durante 25% do orçamento. ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf))
+
+### Alternativa descartada
+
+| Alternativa | Problema |
+|---|---|
+| Preferência pelo par padrão, demais em 0 (roadmap) | Trava no par padrão; a configuração 3 tende a ficar igual à 1 |
+| Preferência pelo melhor par da D1 (`blockswap` + `worst`) | Vazamento de informação: o par foi medido nas mesmas instâncias do experimento |
+
+### Pendência
+
+- Atualizar a seção 3.2 do roadmap, que propõe a preferência pelo par baseline e o justifica como "a melhor combinação medida até agora".
+
+---
+
+## D14. Transição tabular → DQN: passagem definitiva até 30% do orçamento
+
+### O problema
+
+Na configuração 3, os dois agentes sugerem um par a cada decisão, e é preciso uma regra para escolher qual sugestão o MOEA/D usa. No início, o tabular deve mandar (aprende com poucas amostras); depois, a DQN (generaliza sobre o estado contínuo).
+
+### Decisão
+
+A cada decisão, com probabilidade β o MOEA/D usa o par da DQN; caso contrário, o do tabular. O β cresce linearmente:
+
+| Decisão | β (chance de a DQN mandar) |
+|---|---|
+| Até a ~32ª (buffer com 32 transições, início do treino da DQN, D7) | 0: só o tabular |
+| ~91ª | 0,5 |
+| A partir da ~150ª (30% do orçamento) | 1: só a DQN |
+
+$$
+\beta(t) = \min\!\left(1,\; \max\!\left(0,\; \frac{t - t_0}{t_1 - t_0}\right)\right)
+$$
+
+com $t$ = avaliações consumidas, $t_0$ = momento em que o buffer atinge 32 transições e $t_1$ = 300 mil avaliações (30% do orçamento). Medido em avaliações, como o intervalo de decisão (D3).
+
+**A passagem é definitiva:** depois dos 30%, só a DQN decide até o fim da execução.
+
+### Por que terminar aos 30%
+
+Na configuração 2, a DQN assume sozinha aos 30% (D8). Terminando a transição no mesmo ponto, as configurações 2 e 3 ficam **idênticas depois dos 30%**, e a única diferença entre elas é quem decide antes:
+
+| Primeiros 30% do orçamento | Configuração 2 | Configuração 3 |
+|---|---|---|
+| Quem decide | Sorteio uniforme entre os 9 pares | Tabular, passando o comando aos poucos para a DQN |
+| Depois dos 30% | DQN | DQN |
+
+Se a configuração 3 terminar melhor, o ganho vem do início, que é o que a tese afirma.
+
+### Relação com o Yousif 2026: inspiração, não cópia
+
+Conferido no PDF ([yousif_2026.pdf](papers/yousif_2026.pdf)), o Yousif combina os dois agentes de outro modo:
+
+- calcula a cada iteração um peso $\lambda_t = \dfrac{w_D D_t + w_I I_t}{w_D D_t + w_I I_t + w_S St_t + \varepsilon}$, a partir de diversidade, melhora e estagnação (Eq. 26);
+- faz uma **média ponderada das duas ações**, $C_t = \lambda_t A^Q_t + (1 - \lambda_t) A^D_t$ (Eq. 27), e converte o resultado numa de 3 ações ordenadas (*exploitation* se $C_t < 0{,}3$, *exploration* se $C_t > 0{,}7$, mistura no meio);
+- **alterna os dois agentes a execução inteira:** o λ não depende do tempo nem do tamanho do buffer.
+
+Por que não copiar:
+
+1. **A média exige ações ordenadas.** As 3 ações do Yousif formam uma escala; os nossos 9 pares não têm ordem, e a média entre dois pares não é um par. Por isso o peso vira probabilidade de sorteio.
+2. **A tese é sobre o *cold-start*.** Com alternância até o fim, a configuração 3 diferiria da 2 também depois dos 30%, e o ganho não poderia ser atribuído ao início. O λ do Yousif também deixaria a DQN assumir cedo, ainda sem treino, se a busca estagnasse no começo.
+
+**Divisão das contribuições:**
+
+- **Do Yousif:** combinar um agente tabular com uma DQN, com o tabular alimentando o buffer da DQN.
+- **Nosso:** usar o tabular **especificamente para mitigar o *cold-start***, com passagem definitiva para a DQN, comparado ao início aleatório da literatura.
+
+### Origem de cada parte
+
+| Parte | Origem |
+|---|---|
+| Passar a decisão aos poucos entre os dois agentes | Yousif 2026 (peso entre agentes, Eq. 26–27), adaptado para sorteio |
+| Início do treino da DQN com 32 transições | Yousif 2026 ($\lvert M \rvert \geq m$, D7) |
+| Ponto final em 30% | Tian et al. (2024), via D8 |
+| Crescimento linear | Escolha nossa, no mesmo formato do decaimento do ε do Yousif (Eq. 22) |
+| Sorteio entre os agentes com β e passagem definitiva | **Adaptação nossa**, a declarar no artigo |
+
+### Consequências
+
+- **Troca de conhecimento DQN → tabela** (a destilação do Yousif): só teria efeito nos primeiros 30%, quando o tabular ainda decide. Depois, o tabular não decide mais. Fica fora da versão principal.
+- **Buffer compartilhado:** mantido. As transições do tabular entram no buffer e treinam a DQN desde a ~32ª decisão.
+
+### Variante para teste de sensibilidade
+
+| Variante | Regra |
+|---|---|
+| Alternância até o fim | β depende do estado, mais perto do Yousif, sem passagem definitiva. Mede se manter o tabular depois dos 30% ajuda; não testa a tese do *cold-start* |
+
+---
+
+## D15. Exploração da DQN: o mesmo ε do tabular
+
+### Decisão
+
+Quando a DQN decide, ela usa ε-greedy com o **mesmo cronograma do agente tabular (D9)**, contínuo ao longo da execução:
+
+$$
+\varepsilon(t) = 0{,}1 \left(1 - \frac{t}{T}\right)
+$$
+
+com $t$ = decisão atual e $T$ = total de decisões (~500, D3). A regra é **igual nas configurações 2 e 3**, para que as duas sejam idênticas depois dos 30% do orçamento (D14).
+
+| Momento | ε da DQN |
+|---|---|
+| 30% do orçamento (a DQN assume sozinha) | ~0,07 |
+| Fim da execução | 0 |
+
+São ~12 escolhas ao acaso nas ~350 decisões da DQN.
+
+### O que a literatura faz (conferido nos PDFs)
+
+| Trabalho | ε da DQN | Exploração depois do aquecimento |
+|---|---|---|
+| Yousif 2026 | *"the exploration strategy takes the deterministic decay policy between ε₀ to ε min throughout the iterations"*; os valores da DQN não são informados (no Q-learning, ε₀ = 0,1) | Baixa |
+| Tian et al. (2024) | *"ϵ is a value that gradually decreases"*; a fórmula sai mal na extração do PDF e foi lida como $0{,}1^{t/t_{max}}$ (de 1 a 0,1) | Alta: ~0,5 aos 30%, quando a DQN assume |
+| Tsai e Chiang (2026) | *"it starts by 1 and is reduced by rdec (0.15) every Teps (10%) of FE is consumed"*, depois do aquecimento de 25% | Alta: de 1 aos 25% a ~0,1 aos 85% |
+| Ming et al. (2024) | ε-greedy; o valor está no material suplementar, não disponível. Os autores relatam pouca sensibilidade ao limiar | — |
+
+### Por que o ε do Yousif
+
+1. **Vem da base da arquitetura**, e não é um valor nosso. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+2. **O tabular e a DQN ficam com a mesma regra:** nenhum parâmetro a mais para justificar.
+3. **Não dilui o resultado.** Com o ε do Tian ou do Tsai, cerca de metade das decisões depois dos 30% seria sorteio nas duas configurações, o que dilui o que cada uma aprendeu e é o "decidir às cegas" que a tese critica.
+4. **Não enfraquece o baseline.** O que faz da configuração 2 o estado da arte é o início aleatório de 30% (Tian 2024, D8), que continua igual.
+
+### Teste de sensibilidade
+
+| Variante | Regra |
+|---|---|
+| Exploração alta | ε do Tian 2024 ($0{,}1^{t/t_{max}}$) nas configurações 2 e 3. Mostra se a conclusão se mantém com exploração alta depois do aquecimento |
+
+---
+
+## D16. Transições do início da busca: nenhuma é descartada
+
+### Decisão
+
+Todas as transições, desde a primeira decisão, entram no buffer da DQN e atualizam a tabela do agente tabular. Não há período de descarte.
+
+### O que a literatura faz
+
+Tsai e Chiang (2026) descartam as transições das primeiras 20 gerações: *"During the early generations, the population moves toward the Pareto front quickly and can lead to high rewards regardless of the actions used. To prevent these 'nondiscriminative' signals from misleading the agent and contaminating the replay buffer, we do not store the transition data in the first Tskip (20) generations."* ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf))
+
+### Por que não descartar
+
+1. **O problema não aparece nos nossos dados.** No teste da D3, a concordância entre repetições na ordem dos 9 pares (τ de Kendall), com janelas de 2.000 avaliações, foi:
+
+   | Fase | A | 240 |
+   |---|---|---|
+   | Início (10–50 mil) | 0,31 | 0,40 |
+   | Meio (100–400 mil) | 0,19 | 0,33 |
+   | Fim (500–900 mil) | 0,17 | 0,19 |
+
+   No início, a recompensa distingue os pares tão bem ou melhor que nas outras fases.
+2. **O efeito seria mínimo:** as 20 gerações do Tsai equivalem a ~2 das nossas decisões (D3).
+3. **Conflita com a tese:** o agente tabular deve aprender desde a geração 0; descartar as primeiras transições é o que ele quer evitar.
+4. **A DQN consegue separar as fases:** o estado inclui FE/FE_max e $\log_{10}\Delta HV$ (D4), então as recompensas maiores do começo ficam associadas a estados do começo.
+
+### Limitação
+
+O teste da D3 não mediu as primeiras 10 mil avaliações (~5 decisões). Como são poucas transições, o efeito no treino é pequeno em qualquer caso.
+
+---
+
+## Referências
+
+- F. Ming, W. Gong, L. Wang, Y. Jin. *Constrained Multi-objective Optimization with Deep Reinforcement Learning Assisted Operator Selection*. IEEE/CAA Journal of Automatica Sinica, 2024. arXiv:2402.12381.
+- Y. Tian, L. Yao, S. Shao, Y. Zhang, X. Zhang. *Deep Reinforcement Learning Based Adaptive Environmental Selection for Evolutionary Multi-Objective Optimization*. 2024.
+- F. Xue, Y. Chen, T. Dong, P. Wang, W. Fan. *MOEA/D with adaptive weight vector adjustment and parameter selection based on Q-learning*. Applied Intelligence 55:399, 2025. doi:10.1007/s10489-024-05906-z.
+- M. Zong, J. Li, Z. Wang. *An Multi-Agent Reinforcement Learning-Based Adaptive Multi-Objective Evolutionary Algorithm*. 7th DOCS, IEEE, 2025. doi:10.1109/DOCS67533.2025.11200563.
+- H. Ishibuchi, R. Imada, Y. Setoguchi, Y. Nojima. *How to Specify a Reference Point in Hypervolume Calculation for Fair Performance Comparison*. Evolutionary Computation 26(3), 2018.
+- H. Ishibuchi, R. Imada, Y. Setoguchi, Y. Nojima. *Reference point specification in hypervolume calculation for fair comparison and efficient search*. GECCO, 2017.
+- K. Shang, H. Ishibuchi, L. He, L. M. Pang. *A Survey on the Hypervolume Indicator in Evolutionary Multiobjective Optimization*. IEEE Transactions on Evolutionary Computation, 2020.
+- P. Auer, N. Cesa-Bianchi, P. Fischer. *Finite-time Analysis of the Multiarmed Bandit Problem*. Machine Learning 47:235–256, 2002. ([peter_auer_202.pdf](papers/peter_auer_202.pdf))
+- R. S. Sutton, A. G. Barto. *Reinforcement Learning: An Introduction*. 2ª ed. MIT Press, 2018.
+- H. van Hasselt, A. Guez, D. Silver. *Deep Reinforcement Learning with Double Q-learning*. AAAI, 2016.
+- N. R. Yousif, E. M. El-Gendy, A. Y. Haikal. *DMARS_WGO: a deep reinforcement-driven hybrid metaheuristic for intelligent adaptive optimization*. Scientific Reports, 2026. doi:10.1038/s41598-026-46134-4.
+- K. Li, Á. Fialho, S. Kwong, Q. Zhang. *Adaptive Operator Selection With Bandits for a Multiobjective Evolutionary Algorithm Based on Decomposition*. IEEE Transactions on Evolutionary Computation 18(1), 2014.
+- L. Sun, K. Li. *Adaptive Operator Selection Based on Dynamic Thompson Sampling for MOEA/D*. PPSN XVI, 2020.
+- Y. Tian, X. Li, H. Ma, X. Zhang, K. C. Tan, Y. Jin. *Deep Reinforcement Learning Based Adaptive Operator Selection for Evolutionary Multi-Objective Optimization*. IEEE Transactions on Emerging Topics in Computational Intelligence 7(4), 2023.
+- J. A. Brambila-Hernández et al. *Novel Decomposition-Based Multi-objective Evolutionary Algorithm Using Reinforcement Learning Adaptive Operator Selection (MOEA/D-QL)*. Studies in Computational Intelligence, 2024.
+- H. Guo, S. Ma, Z. Huang, Y. Hu, Z. Ma, X. Zhang, Y.-J. Gong. *Reinforcement Learning-Based Self-Adaptive Differential Evolution through Automated Landscape Feature Learning*. GECCO '25, ACM, 2025. doi:10.1145/3712256.3726309.
+- H. Guo, Y. Ma, Z. Ma, J. Chen, X. Zhang, Z. Cao, J. Zhang, Y.-J. Gong. *Deep Reinforcement Learning for Dynamic Algorithm Selection: A Proof-of-Principle Study on Differential Evolution* (RL-DAS). IEEE Transactions on Systems, Man, and Cybernetics: Systems, 2024. arXiv:2403.02131. ([guo_2024.pdf](papers/guo_2024.pdf))
+- H. Y. Jeong, B. D. Song. *Meta-learning-based adaptive operator selection for traveling salesman problem*. Applied Soft Computing 185:113930, 2025. ([jeong_song_2025.pdf](papers/jeong_song_2025.pdf))
+- M. Sharma, A. Komninos, M. López-Ibáñez, D. Kazakov. *Deep reinforcement learning based parameter control in differential evolution*. GECCO '19, 2019.
+- F. Xue et al. *A decomposition-based multi-objective evolutionary algorithm with Q-learning for adaptive operator selection*. The Journal of Supercomputing, 2024.
+- D. Ma et al. *Reward-Guided Grouping-Linked Mutation for Large-Scale Multi-Objective Evolutionary Optimization*. DOCS, 2026.
+- S. Shao et al. *Deep reinforcement learning assisted automated guiding vector selection for large-scale sparse multi-objective optimization*. Swarm and Evolutionary Computation, 2024.
+- S. Shao et al. *Deep Reinforcement Learning-Assisted Automated Operator Portfolio for Constrained Multi-Objective Optimization*. IEEE Transactions on Emerging Topics in Computational Intelligence, 2026.
+- F. Tahernezhad-Javazm et al. *R2 Indicator and Deep Reinforcement Learning Enhanced Adaptive Multi-Objective Evolutionary Algorithm*. arXiv:2404.08161, 2024.
+- S. Yin, Z. Xiang. *Adaptive operator selection with dueling deep Q-network for evolutionary multi-objective optimization*. Neurocomputing 581:127491, 2024.
+- F. Ming et al. *Automated Configuration of Evolutionary Algorithms via Deep Reinforcement Learning for Constrained Multiobjective Optimization*. IEEE Transactions on Cybernetics, 2025.
+- C.-J. Tsai, T.-C. Chiang. *Deep Reinforcement Learning Based Environmental and Mating Selection for Evolutionary Multi-objective Optimization*. GECCO '26, 2026. doi:10.1145/3795095.3805102.
+- Z. Hu et al. *Deep reinforcement learning assisted co-evolutionary differential evolution for constrained optimization*. Swarm and Evolutionary Computation, 2023.
+- T. Zhou et al. *Parameter Control Framework for Multiobjective Evolutionary Computation Based on Deep Reinforcement Learning*. International Journal of Intelligent Systems, 2024. doi:10.1155/2024/6740701.
+- H. Zhao, X. Huang, G. Liu, Z. Li, F. Chen, G. Lu. *Learning-based multi-objective hyper-heuristic algorithm for reconfigurable assembly line scheduling problems*. PLoS One 21(5): e0348884, 2026. doi:10.1371/journal.pone.0348884.
