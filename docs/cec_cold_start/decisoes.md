@@ -22,6 +22,8 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
 | D17 | Filho idêntico a um dos pais: não é avaliado nem contado, nos três crossovers | 2026-12-01 | ✅ Decidida e aplicada |
 | D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Decidida |
+| D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Decidida |
+| D20 | Vento: um cenário por (instância, execução), o mesmo do artigo do CEC 2026, lido de `scripts/wind_scenarios.txt` | 2026-12-01 | ✅ Decidida e aplicada |
 
 ---
 
@@ -1100,6 +1102,93 @@ O Tsai e Chiang (2026) atribuem o bom desempenho do DQN deles, em parte, ao *"sm
 ### Trabalho futuro
 
 - Redesenhar o BlockCopy (por exemplo, janelas menores ou colagem só em posições compatíveis com a base) ou substituí-lo por outro crossover da literatura, se for importante manter 3 × 3.
+
+---
+
+## D19. Experimento: instâncias, configurações e execuções
+
+### Decisão
+
+| Item | Valor |
+|---|---|
+| Instâncias | **299**: as de referência de B a J (9) e as sintéticas de 0 a 290, exceto a 240 (290). A e 240 ficam fora porque foram usadas no desenvolvimento (abaixo) |
+| Configurações | **3** (abaixo) |
+| Execuções | **20 por instância e configuração**, com sementes pareadas: a execução $r$ usa a mesma semente e o mesmo cenário de vento nas 3 configurações |
+| Orçamento | 1.000.000 de avaliações por execução |
+
+| Configuração | O que é | Pergunta que responde |
+|---|---|---|
+| **1. Sem agente** | MOEA/D com o par padrão fixo (`onepoint` + `random`) do início ao fim | Usar um agente ajuda em algo? |
+| **2. Sem mitigação do *cold-start*** | DQN (D7) com início aleatório de 30% (D8) | O estado da arte, com o início aleatório |
+| **3. Com mitigação: Dual-Agent** | Agente tabular desde a geração 0, passando o comando à DQN até 30% do orçamento (D9–D14) | A proposta |
+
+A tese é **3 melhor que 2**. A configuração 1 é a mais barata (sem rede nem agente) e responde à primeira pergunta de um revisor.
+
+### Instâncias de desenvolvimento e de teste
+
+As instâncias **A** e **240** foram usadas para calibrar decisões: o intervalo de decisão (D3), o ε e a faixa do log (D4), os limites da normalização (D5) e a saída do BlockCopy (D18). Avaliar a proposta nelas daria um resultado otimista, porque as escolhas foram feitas olhando para elas. Por isso, **A e 240 são instâncias de desenvolvimento** e ficam fora do experimento; as 299 restantes são instâncias de teste, não usadas em nenhuma decisão.
+
+### Por que 20 execuções
+
+- **A arquitetura é aleatória** dos dois lados: o MOEA/D sorteia pais, cortes e mutações, e o agente sorteia na exploração (ε, D9 e D15) e na transição (β, D14). Uma execução é uma amostra; com uma só por instância, não dá para separar o efeito do método do efeito da sorte.
+- **O agente aprende dentro de cada execução e começa do zero na seguinte** (sem treino prévio, que é o cenário de *cold-start*). As execuções são independentes.
+- **20 é o número do artigo anterior do grupo** (*Meta-Learning-Based Algorithm Selection for Multi-Objective Wind Farm Layout Optimization*, CEC 2026: *"Results concern 20 executions of each metaheuristic per instance, with 10⁶ objective function evaluations"*), e o mínimo usual na literatura: Tsai 2026 usa 20; Tian 2024, RL-DAS (Guo 2024) e Yin 2024 usam 30; Sun 2020 usa 31.
+- Permite o teste de Wilcoxon por instância, além da comparação agregada sobre as 299 instâncias.
+
+### Custo estimado
+
+Tempo de cada instância estimado pela escala $O((n+F)^2)$ da avaliação, a partir da A (~4,5 min por execução). As instâncias de 0 a 290 custam em média ~12 vezes a A (mediana ~7 vezes, máximo ~80 vezes).
+
+| Configurações | Execuções | CPU-horas (sem a sobrecarga do agente) |
+|---|---|---|
+| 3 | 20 | ~15.700 |
+| 2 (só 2 e 3) | 20 | ~10.500 |
+
+Com 12 núcleos, seriam meses; o experimento depende do **supercomputador** ([guia_execucao.md](../guia_execucao.md), seção 7), como no artigo anterior. A sobrecarga do agente (rede, HV e features a cada 2.000 avaliações) ainda precisa ser medida.
+
+### Por que não reaproveitar os resultados do artigo anterior
+
+O código mudou desde então: vento fixo em vez de sorteado, correção dos ids repetidos (C5) e regra do filho idêntico (D17). A configuração 1 precisa ser rodada de novo com o código atual.
+
+### Pendências
+
+- **Testes de sensibilidade** (início de 5%, intervalo de 8.000, ε do Tian, alternância até o fim, variantes da recompensa, melhor par fixo): ficam para depois, num subconjunto pequeno de instâncias.
+- **Atualizar o roadmap** (seção 4.1), que lista 5 configurações e estima o custo como se toda instância levasse o tempo da A.
+
+---
+
+## D20. Vento: os cenários do artigo do CEC 2026
+
+### Decisão
+
+Cada (instância, execução) usa **um cenário de vento** (velocidade e direção), **o mesmo do artigo anterior do grupo** (CEC 2026), e o cenário é idêntico nas 3 configurações da ablação (D19).
+
+- Os cenários estão em [scripts/wind_scenarios.txt](../../scripts/wind_scenarios.txt) (`instance run angle wind`): 10.320 linhas, as 516 instâncias do artigo × 20 execuções, extraídas dos `log.txt` do MOEA/D em `algorithms_raw_results/MOEAD/<inst>/<run>/` do [repositório oficial](https://github.com/mowflopcec/wflopcec26).
+- O [moead.sh](../../scripts/smaller_scripts/moead.sh) procura o cenário da (instância, execução) e o passa ao executável como argumentos 3 e 4. Sem cenário, o script para com erro.
+- Cobertura conferida: as **5.980 combinações** do experimento (299 instâncias × 20 execuções) têm cenário.
+
+### Como o vento foi definido no CEC 2026
+
+1. O **MOEA/D rodou primeiro**, com o sorteio pela rosa dos ventos `RVO_HKN.txt` (Hollandse Kust Noord) ativo: cada (instância, execução) recebeu um cenário, gravado no `log.txt` (por exemplo, instância 0: run 1 com 13 m/s e 240°, run 2 com 5 m/s e 180°).
+2. Os **outros algoritmos leram o cenário do log do MOEA/D**. No `comolsd.sh` da branch [`comolsd-runner`](https://github.com/gustavojorge/MO_WFLOP-experiment-runner/tree/comolsd-runner): `angle=$(grep "Angle:" "../dataset/moead/$instance/$run/log.txt" ...)`, repassado como `./exe/comolsd "$instance" "$path" "$angle" "$wind"`. O NSGA-II e o COMOLS/D têm os mesmos cenários do MOEA/D nos logs conferidos.
+3. No código publicado, o sorteio está comentado (padrão 10 m/s e 30°); os cenários existem só nos logs. A tabela `wind_scenarios.txt` torna o experimento reproduzível sem depender deles.
+
+### Por que
+
+- **Comparabilidade com o artigo anterior:** as mesmas condições de vento por (instância, execução).
+- **Pareamento entre as configurações:** a execução $r$ tem o mesmo vento nas 3 configurações, como pede a D19.
+- **Precedente no próprio grupo:** é o mecanismo do `comolsd.sh`.
+- **Sem mudança no executável:** ele já aceita ângulo e vento como argumentos 3 e 4.
+
+### Distribuição dos cenários nas 5.980 combinações do experimento
+
+260 cenários distintos; velocidades de 1 a 30 m/s, com a maior parte entre 5 e 13 m/s (moda em 8 m/s).
+
+### Cuidados
+
+- **Ventos abaixo de ~3 m/s** (velocidade de partida da turbina NREL 15 MW, primeiro valor da curva): 207 combinações (~3,5%) têm 1 ou 2 m/s. Nelas, a potência fica próxima de zero e o objetivo de potência quase não distingue layouts. Isso já acontecia no CEC 2026; vale observar se o agente se comporta de forma diferente nesses casos.
+- **Calibrações feitas com 10 m/s:** os testes das D3, D4 e D5 usaram vento fixo. Os limites da D5 são calculados com o vento de cada execução e continuam válidos; o ε da estagnação (D4) deve ser conferido nas primeiras execuções com vento variável.
+- **Problema 5** de [problemas_conhecidos.md](../problemas_conhecidos.md) (interpolação da curva da turbina fixa): passa a afetar todos os ventos que não estão exatamente na tabela da curva.
 
 ---
 

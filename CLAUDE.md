@@ -54,7 +54,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 ## Armadilhas conhecidas
 
 
-- Vento fixo em 10 m/s e 30°: `moead.sh` passa só 2 argumentos e o sorteio da rosa dos ventos está comentado. Os resultados de referência em `dataset/reference/moead/` (A, 172, 240, 456) usaram vento sorteado.
+- Vento: o sorteio da rosa dos ventos está comentado em `instance_info.cpp`, e o executável sem os argumentos 3 e 4 usa 10 m/s e 30°. Nos lotes, o `moead.sh` lê o cenário de cada (instância, run) em `scripts/wind_scenarios.txt`, extraído dos logs do MOEA/D do artigo do CEC 2026. Os resultados de referência em `dataset/reference/moead/` (A, 172, 240, 456) usaram vento sorteado.
 - Tchebycheff sem normalização (custo ~10⁷ vs potência ~10⁶).
 - Sementes não reprodutíveis (`srand(time(nullptr))`, `random_device`).
 

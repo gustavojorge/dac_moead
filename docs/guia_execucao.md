@@ -84,7 +84,7 @@ Exemplos com o cenário de vento padrão:
 ./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint movement    # Movement Mutation
 ```
 
-Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). O `moead.sh` passa só os dois primeiros argumentos, então os lotes rodam sempre com **10 m/s, 30°, `onepoint` e `random`**.
+Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). Nos lotes, o `moead.sh` passa o ângulo e o vento de cada (instância, run) lidos de [wind_scenarios.txt](../scripts/wind_scenarios.txt), os mesmos cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)), e não passa crossover nem mutação: os lotes rodam com `onepoint` e `random`.
 
 ---
 
@@ -125,7 +125,7 @@ Em `dataset/moead/<inst>/<run>/`:
 
 | Item | Situação atual | Onde fica registrado |
 |---|---|---|
-| Vento e ângulo | Padrão 10 m/s e 30°, ou argumentos 3 e 4 | `log.txt` (`Wind`, `Angle`) |
+| Vento e ângulo | Nos lotes, de `scripts/wind_scenarios.txt` por (instância, run); fora deles, padrão 10 m/s e 30° ou argumentos 3 e 4 | `log.txt` (`Wind`, `Angle`) |
 | Operadores | Argumentos 5 e 6 | `log.txt` (`Crossover`, `Mutation`) |
 | Semente | `srand(time(nullptr))` em `instance_info.cpp` e `random_device` em `moead.cpp` | **Não é registrada** |
 | Tempo de execução | `time` do `moead.sh` | `log.txt` (~4 min por execução na instância A) |

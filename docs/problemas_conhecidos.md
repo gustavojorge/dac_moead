@@ -10,7 +10,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 | # | Problema | Categoria | DRL | Status |
 |---|---|---|---|---|
-| 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ❌ Aberto |
+| 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ✅ Corrigido nos lotes (D20 de [decisoes.md](cec_cold_start/decisoes.md)) |
 | 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
 | 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ❌ Aberto |
 | 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | 🟡 | ❌ Aberto |
@@ -34,6 +34,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 **1. Vento fixo em 10 m/s e 30°.** O `moead.sh` passa só instância e pasta, e o sorteio pela rosa dos ventos está comentado em `instance_info.cpp`. Todas as instâncias e execuções usam o mesmo cenário, diferente dos resultados de referência em `dataset/reference/moead/`, que têm ventos sorteados.
 *DRL:* as três configurações da ablação precisam do mesmo cenário de vento por (instância, run). Tanto faz fixar ou sortear, desde que o cenário seja registrado e repetido entre as configurações.
+*Correção:* o `moead.sh` lê o ângulo e o vento de cada (instância, run) em `scripts/wind_scenarios.txt`, que reproduz os cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)). O executável, chamado sem os argumentos 3 e 4, continua usando 10 m/s e 30°.
 
 ### Afetam a qualidade ou a validade dos resultados
 
