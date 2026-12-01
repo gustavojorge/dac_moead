@@ -133,7 +133,7 @@ Implementação: `calculate_interference` em [generate_rSolution.cpp](../src/moe
 ## 7. Orçamento e contagem de avaliações
 
 - **Máximo**: `stop_criteria = 1.000.000` avaliações ([main.cpp](../src/moead/main.cpp)). O contador global é `countRevalue`.
-- **O que conta como 1 avaliação**: cada chamada de `calculate_cost` + `calculate_power` sobre uma solução nova, isto é, cada solução da população inicial, cada filho de crossover e cada mutação. No Block Swap e no BlockCopy, o filho que sai com o mesmo layout do pai-base não é avaliado nem contado (a uniformização dessa regra está em [discussao_reuniao.md](discussao_reuniao.md)).
+- **O que conta como 1 avaliação**: cada chamada de `calculate_cost` + `calculate_power` sobre uma solução nova, isto é, cada solução da população inicial, cada filho de crossover e cada mutação. Nos três crossovers, o filho que sai com o mesmo layout de um dos pais não é avaliado nem contado (D17 de [decisoes.md](cec_cold_start/decisoes.md)).
 - **Quem avalia também registra**: chama `pareto->adicionarSol`, incrementa `countRevalue`, salva o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. Esse bloco está duplicado em `population.cpp` e em cada operador.
 - **Como é gasto**:
   - 100 avaliações na população inicial;

@@ -47,7 +47,7 @@ Pais evoluídos: soluções vizinhas do arquivo Pareto depois de 100 mil avalia�
 
 ### Decisão
 
-_A preencher depois da reunião._
+**Opção A**, com a comparação estendida aos dois pais: nos três crossovers, o filho com o mesmo layout de qualquer um dos pais é devolvido como esse pai, sem avaliar e sem contar. Registrada na D17 de [decisoes.md](cec_cold_start/decisoes.md).
 
 ---
 

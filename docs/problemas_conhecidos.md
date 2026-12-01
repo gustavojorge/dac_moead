@@ -19,7 +19,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 | 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
 | 8 | `cout << argc` no topo do `log.txt` | Menor | ⚪ | ❌ Aberto |
 | 9 | `__pycache__/*.pyc` versionado | Menor | ⚪ | ❌ Aberto |
-| 10 | Filho idêntico ao pai é contado no `onepoint`, mas não no Block Swap e no BlockCopy | Qualidade dos resultados | 🔴 | ❌ Aberto (em discussão) |
+| 10 | Filho idêntico ao pai é contado no `onepoint`, mas não no Block Swap e no BlockCopy | Qualidade dos resultados | 🔴 | ✅ Corrigido (D17 de [decisoes.md](cec_cold_start/decisoes.md)) |
 | C1 | `makeall.sh` falhava (binário `nsga2`) e os `.sh` estavam sem permissão de execução | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
 | C2 | `scripts/logs/` não existia e nenhum lote rodava | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
 | C3 | Rodar o lote sobrescrevia os resultados de referência em `dataset/moead/` | Qualidade dos resultados | — | ✅ Corrigido (`de4bb2b85`) |
@@ -45,6 +45,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 **10. Regra do filho idêntico diferente entre operadores.** O `onepoint` avalia e conta o filho que sai igual a um pai; o Block Swap e o BlockCopy devolvem a base sem avaliar. Nas medições de [discussao_reuniao.md](discussao_reuniao.md), 24–36% (A) dos filhos do `onepoint` e 46–48% dos do `blockswap` saíram iguais a um pai.
 *DRL:* com regras diferentes, cada ação tem um custo diferente em avaliações, e o agente aprende a preferir as ações que não gastam orçamento. A regra precisa ser única antes da ablação (a proposta da reunião é não contar nos dois).
+*Correção:* os três crossovers devolvem o pai, sem avaliar e sem contar, quando o filho tem o mesmo layout de qualquer um dos dois pais (D17 de [decisoes.md](cec_cold_start/decisoes.md)). Com 30 mil avaliações na instância A, o `onepoint` passou de 150 para 232 gerações, e o `blockswap` ficou em ~220.
 
 ### Menores
 

@@ -25,7 +25,7 @@ Para cada zona:
 
 O resultado sempre tem o número correto de turbinas por zona. Como o `availablePositions.txt` lista as fundações em varredura do grid (por coluna na instância A, por linha nas instâncias 240 e 10), o corte $0..c$ separa uma **faixa contígua** do parque: o filho é, grosso modo, um lado de A colado ao outro lado de B. O operador é 1D, mas esse efeito espacial depende da ordem do arquivo.
 
-O filho é sempre avaliado, mesmo quando sai idêntico a um pai ([discussao_reuniao.md](../discussao_reuniao.md)).
+Se o filho sair com o mesmo layout de um dos pais, o operador devolve esse pai sem avaliar e sem contar no orçamento. A regra é a mesma nos três crossovers (D17 de [decisoes.md](../cec_cold_start/decisoes.md)).
 
 ---
 

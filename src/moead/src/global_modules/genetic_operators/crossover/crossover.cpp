@@ -80,6 +80,18 @@ void crossoverAux(Solution &parent_solutionA, Solution &parent_solutionB, Soluti
   }
 }
 
+// Function to check if two solutions occupy the same foundations in every zone
+static bool same_layout(Solution &a, Solution &b){
+  for(int z = 0; z < num_zones; z++){
+    for(int p = 0; p < (int) a.grid[z].size(); p++){
+      if((a.grid[z][p] != 0) != (b.grid[z][p] != 0)){
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 Solution crossover(Solution &parent_solutionA, Solution &parent_solutionB){
 
   Solution offspring_solution;
@@ -90,6 +102,15 @@ Solution crossover(Solution &parent_solutionA, Solution &parent_solutionB){
 
   for(int j = 0; j < num_zones; j++){
     crossoverAux(parent_solutionA, parent_solutionB, offspring_solution, j, id_new);
+  }
+
+  // An offspring identical to a parent is not evaluated nor counted in the budget
+  if(same_layout(offspring_solution, parent_solutionA)){
+    return parent_solutionA;
+  }
+
+  if(same_layout(offspring_solution, parent_solutionB)){
+    return parent_solutionB;
   }
 
   calculate_cost(offspring_solution);

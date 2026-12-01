@@ -97,7 +97,7 @@ $$
 
 **Proposta de partida:** começar com os dois primeiros termos ($w_A = 1$, $w_{HV} = 0$, $c = 0$) e registrar os quatro em log. Os pesos dos demais são calibrados depois, com a ablação já funcionando.
 
-**Custo por ação:** o Block Swap e o BlockCopy não avaliam filhos idênticos à base, e o `onepoint` avalia. Enquanto a regra não for única (problema 10), ações diferentes gastam orçamentos diferentes, e a recompensa por avaliação gasta não é comparável entre elas. Por isso a regra precisa ser uniformizada antes do treino.
+**Custo por ação:** os três crossovers devolvem o pai sem avaliar quando o filho tem o mesmo layout de um dos pais (problema 10, corrigido na D17 de [decisoes.md](decisoes.md)). Como o intervalo de decisão é medido em avaliações (D3), todas as ações recebem o mesmo orçamento por decisão.
 
 ### 2.5 Transições
 

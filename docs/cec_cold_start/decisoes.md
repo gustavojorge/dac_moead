@@ -20,6 +20,8 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D14 | Transição tabular → DQN: passagem definitiva por sorteio, β linear de 0 (decisão 32) a 1 (30% do orçamento) | 2026-12-01 | ✅ Decidida |
 | D15 | Exploração da DQN: ε(t) = 0,1 · (1 − t/T), o mesmo do tabular, igual nas configurações 2 e 3 | 2026-12-01 | ✅ Decidida |
 | D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
+| D17 | Filho idêntico a um dos pais: não é avaliado nem contado, nos três crossovers | 2026-12-01 | ✅ Decidida e aplicada |
+| D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Decidida |
 
 ---
 
@@ -580,7 +582,7 @@ Os valores vêm da literatura, sem ajuste fino próprio. Tsai e Chiang (2026) mo
 | 10 | Escala da recompensa | Multiplica o ΔHV antes do treino | O ΔHV fica entre 10⁻² e 10⁻⁶; valores Q muito pequenos atrapalham o treino | × 100 | Zong 2025 multiplica a recompensa por 100; Yousif normaliza as recompensas, sem informar o fator. **O valor exato é nosso** |
 | 11 | Exploração (ε) | Probabilidade de escolher um par ao acaso | Muita desperdiça orçamento; pouca deixa de testar pares | **A decidir** | Ligada ao *cold-start* e ao Dual-Agent (pendências) |
 
-Alvo do Double DQN (van Hasselt et al., 2016): $y = r + \gamma\, Q_{alvo}\big(s', \arg\max_a Q_{online}(s', a)\big)$.
+Alvo do Double DQN (van Hasselt et al., 2016, seção "Double DQN"): $Y_t^{DoubleDQN} = R_{t+1} + \gamma\, Q\big(S_{t+1}, \arg\max_a Q(S_{t+1}, a; \theta_t); \theta_t^-\big)$, em que a rede online ($\theta_t$) escolhe a ação e a rede alvo ($\theta_t^-$) a avalia. Os autores a descrevem como *"perhaps the minimal possible change to DQN towards Double Q-learning"*, com a rede alvo como cópia periódica da online e custo computacional mínimo. ([van_hasselt_2015.pdf](papers/van_hasselt_2015.pdf))
 
 **Origem dos valores:** 1 a 9 vêm da literatura; 10 tem precedente, mas o número é nosso; 11 está em aberto.
 
@@ -1023,6 +1025,84 @@ O teste da D3 não mediu as primeiras 10 mil avaliações (~5 decisões). Como s
 
 ---
 
+## D17. Filho idêntico a um dos pais: não é avaliado nem contado
+
+### O problema (problema 10 de [problemas_conhecidos.md](../problemas_conhecidos.md))
+
+| Operador | Antes |
+|---|---|
+| `onepoint` ([crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/crossover.cpp)) | Avaliava sempre: um filho igual a um pai gastava 1 avaliação para recalcular custo e potência já conhecidos |
+| `blockswap` e `blockcopy` | Devolviam a base sem avaliar, mas só comparavam com a base |
+
+Na instância A, 24–36% dos filhos do `onepoint` e 46–48% dos do `blockswap` saíam iguais a um pai ([discussao_reuniao.md](../discussao_reuniao.md)). Com regras diferentes, cada par tinha um custo diferente por decisão, e o agente poderia preferir um par por gastar menos orçamento, e não por gerar filhos melhores.
+
+### Decisão
+
+Nos três crossovers, se o filho tiver o **mesmo layout de qualquer um dos dois pais**, o operador devolve esse pai **sem avaliar e sem contar no orçamento**. É a opção A de [discussao_reuniao.md](../discussao_reuniao.md), com a comparação estendida ao doador: um filho igual ao doador também não traz informação nova.
+
+### Por que
+
+1. O custo e a potência de um filho idêntico a um pai já são conhecidos; reavaliar não gera informação.
+2. O contador `countRevalue` passa a significar exatamente "avaliações realizadas".
+3. A regra é única, então nenhum par ganha orçamento por gerar mais cópias.
+4. É coerente com o intervalo de decisão medido em avaliações (D3): todas as ações recebem o mesmo orçamento por decisão.
+
+### Validação
+
+Execuções curtas (30 mil avaliações, instância A, `random` como mutação), antes e depois da mudança:
+
+| Operador | Gerações antes | Gerações depois |
+|---|---|---|
+| `onepoint` | 150 | 232 |
+| `blockswap` | 223 | 220 |
+
+O `onepoint` passou a render o mesmo número de gerações que o `blockswap` com o mesmo orçamento: ~35% das suas avaliações eram recálculos de um pai.
+
+---
+
+## D18. Conjunto de ações: 6 pares, sem o BlockCopy
+
+### Decisão
+
+Os experimentos usam **2 crossovers (`onepoint`, `blockswap`) × 3 mutações (`random`, `worst`, `movement`) = 6 pares**. O BlockCopy **continua implementado** no código (`blockcopy` na linha de comando), mas fica **fora do conjunto de ações** do agente e das configurações da ablação, a princípio.
+
+### Por que
+
+**Estudo piloto da D1** (9 pares × 5 execuções em A e 240): os três pares com BlockCopy ficaram entre o 5º e o 8º lugar no HV final, sempre abaixo dos pares de `onepoint` e `blockswap` com `random` ou `worst`. O BlockCopy venceu um vizinho em só 0,02–0,3% dos filhos (contra 2–14% dos outros crossovers) e nunca dominou a base, alterando ~60–65% das turbinas a cada cruzamento.
+
+**Diagnóstico:** a janela de destino, sorteada em qualquer fundação da zona, cai quase sempre numa área vazia. O operador cola muitas turbinas, remove poucas e tira o excesso ao acaso da zona inteira.
+
+**Tentativa de correção** (destino centrado numa turbina da base), 3 execuções por crossover, com `random`:
+
+| | `onepoint` | `blockswap` | BlockCopy corrigido |
+|---|---|---|---|
+| Sucesso (filho vence ≥1 vizinho, só crossover), A / 240 | 2,5% / 3,5% | 2,3% / 3,5% | 0,07% / 0,13% |
+| Turbinas alteradas por cruzamento, A / 240 | — | — | 67% / 47% |
+| HV final, A / 240 | 1,085 / 0,889 | 1,099 / 0,902 | 1,068 / 0,840 |
+
+A correção trocou um problema pelo inverso: a janela centrada numa turbina pega uma região cheia da base, remove muitas turbinas, cola menos do que removeu e preenche o déficit ao acaso (~6 turbinas por cruzamento na A, ~8,5 na 240). A correção foi **revertida**, e o código voltou à especificação documentada em [operador-blockcopy-crossover.md](../operadores_geneticos/block_copy_crossover/operador-blockcopy-crossover.md).
+
+**A causa é do desenho:** a janela cobre de 10% a 50% da largura e da altura da zona, e tudo o que estava ali na base é trocado por turbinas em posições transladadas. O Block Swap usa uma janela parecida, mas troca os blocos no mesmo lugar, e as posições comuns aos dois pais se mantêm.
+
+**O desbalanço (2 crossovers × 3 mutações) não é um problema técnico:** o agente escolhe entre pares, e 6 pares funcionam como 9. No artigo, o BlockCopy entra como operador avaliado num estudo piloto e descartado por ser dominado. Como o piloto usou as instâncias A e 240, isso deve ser declarado como seleção prévia do conjunto de operadores.
+
+### Consequências nas outras decisões
+
+| Decisão | Antes (9 pares) | Agora (6 pares) |
+|---|---|---|
+| D7, saída da DQN | 9 valores Q | 6 valores Q |
+| D10, tabela do agente tabular | 9 estados × 9 pares = 81 células (~6 visitas por célula) | 9 × 6 = **54 células** (~9 visitas por célula), o mesmo tamanho da tabela do Xue 2025 |
+| D13, experimentação inicial | ~27 decisões (3 estados × 9 pares) | **~18 decisões** (3 × 6) |
+| D8, início aleatório da configuração 2 | Sorteio entre 9 pares | Sorteio entre 6 pares |
+
+O Tsai e Chiang (2026) atribuem o bom desempenho do DQN deles, em parte, ao *"small number of actions"*. ([cheng_je_tsai_AND_tsung_che_chiang.pdf](papers/cheng_je_tsai_AND_tsung_che_chiang.pdf))
+
+### Trabalho futuro
+
+- Redesenhar o BlockCopy (por exemplo, janelas menores ou colagem só em posições compatíveis com a base) ou substituí-lo por outro crossover da literatura, se for importante manter 3 × 3.
+
+---
+
 ## Referências
 
 - F. Ming, W. Gong, L. Wang, Y. Jin. *Constrained Multi-objective Optimization with Deep Reinforcement Learning Assisted Operator Selection*. IEEE/CAA Journal of Automatica Sinica, 2024. arXiv:2402.12381.
@@ -1034,7 +1114,7 @@ O teste da D3 não mediu as primeiras 10 mil avaliações (~5 decisões). Como s
 - K. Shang, H. Ishibuchi, L. He, L. M. Pang. *A Survey on the Hypervolume Indicator in Evolutionary Multiobjective Optimization*. IEEE Transactions on Evolutionary Computation, 2020.
 - P. Auer, N. Cesa-Bianchi, P. Fischer. *Finite-time Analysis of the Multiarmed Bandit Problem*. Machine Learning 47:235–256, 2002. ([peter_auer_202.pdf](papers/peter_auer_202.pdf))
 - R. S. Sutton, A. G. Barto. *Reinforcement Learning: An Introduction*. 2ª ed. MIT Press, 2018.
-- H. van Hasselt, A. Guez, D. Silver. *Deep Reinforcement Learning with Double Q-learning*. AAAI, 2016.
+- H. van Hasselt, A. Guez, D. Silver. *Deep Reinforcement Learning with Double Q-learning*. AAAI, 2016. arXiv:1509.06461 (2015). ([van_hasselt_2015.pdf](papers/van_hasselt_2015.pdf))
 - N. R. Yousif, E. M. El-Gendy, A. Y. Haikal. *DMARS_WGO: a deep reinforcement-driven hybrid metaheuristic for intelligent adaptive optimization*. Scientific Reports, 2026. doi:10.1038/s41598-026-46134-4.
 - K. Li, Á. Fialho, S. Kwong, Q. Zhang. *Adaptive Operator Selection With Bandits for a Multiobjective Evolutionary Algorithm Based on Decomposition*. IEEE Transactions on Evolutionary Computation 18(1), 2014.
 - L. Sun, K. Li. *Adaptive Operator Selection Based on Dynamic Thompson Sampling for MOEA/D*. PPSN XVI, 2020.

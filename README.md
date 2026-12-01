@@ -80,4 +80,4 @@ O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `da
 
 ## Antes da fase DRL
 
-Três problemas abertos bloqueiam o estudo de ablação: **Tchebycheff sem normalização**, **sementes não reprodutíveis** e **regra diferente entre operadores para filhos idênticos ao pai**. Os detalhes e a ordem de correção estão em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md) e na fase 0 do [roadmap](docs/cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico).
+Dois problemas abertos bloqueiam o estudo de ablação: **Tchebycheff sem normalização** e **sementes não reprodutíveis**. A regra dos filhos idênticos ao pai já foi uniformizada (problema 10). Os detalhes e a ordem de correção estão em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md) e na fase 0 do [roadmap](docs/cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico).

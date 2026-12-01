@@ -204,6 +204,10 @@ Solution block_copy_crossover(Solution &base_solution, Solution &donor_solution)
     return base_solution;
   }
 
+  if(same_layout(offspring_solution, donor_solution)){
+    return donor_solution;
+  }
+
   calculate_cost(offspring_solution);
   calculate_power(offspring_solution);
 
