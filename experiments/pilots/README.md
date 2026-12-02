@@ -19,6 +19,7 @@ Os pilotos usam as **instâncias de desenvolvimento** A e 240 (D19) e o vento fi
 | [d5_normalization_bounds.py](d5_normalization_bounds.py) | D5 | Limites exatos da instância contra as frentes finais do piloto da D1; alternativa da população inicial com o arquivo do piloto da D3 | Usa as saídas da D1 e da D3 | segundos |
 | [d17_identical_child.py](d17_identical_child.py) | D17 | Gerações completadas com 30 mil avaliações, com os crossovers antes (commit `5305949b4`) e depois da regra do filho idêntico | 2 crossovers × 1 instância × 1, nas duas versões | ~1 min |
 | [d18_blockcopy.py](d18_blockcopy.py) | D18 | Turbinas alteradas, filhos iguais a um pai, dominância sobre a base, sucesso e HV final do BlockCopy contra `onepoint` e `blockswap`, com `random` | 3 crossovers × 2 instâncias × 3 | ~15 min |
+| [d22_state_features.py](d22_state_features.py) | D21, D22 | Diversidade dos layouts da população ao longo da execução; por janela de 2.000 avaliações, as features do estado e as candidatas à feature 5 (taxa de entrada no arquivo, desvio do ΔHV): variação por fase, separação entre pares (η²), correlações e ganho na previsão da próxima recompensa | 6 pares × 2 instâncias × 1, mais 2 execuções com o controlador `random` por instância | ~15 min |
 
 ## Exemplos
 
@@ -32,6 +33,7 @@ python3 d5_normalization_bounds.py --d1 /tmp/piloto_d1 --d3 /tmp/piloto_d3
 python3 d17_identical_child.py --out /tmp/piloto_d17
 python3 d18_blockcopy.py --out /tmp/piloto_d18                              # BlockCopy atual
 python3 d18_blockcopy.py --out /tmp/piloto_d18b --destination base-turbine  # tentativa de correção
+python3 d22_state_features.py --out /tmp/piloto_d22
 ```
 
 Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--budget` (orçamento menor, só para verificar os scripts; os snapshots são gravados a cada 100 mil avaliações) e `--analyze-only` (refaz só a análise sobre uma pasta já rodada).

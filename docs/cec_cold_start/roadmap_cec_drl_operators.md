@@ -43,7 +43,7 @@ Documento técnico da nova fase do projeto: acoplar um controlador de **Deep Rei
 | Probabilidades de aplicação | Fixas em 0,5 (crossover) e 0,5 (mutação): o agente decide **qual** operador, e não **se** aplica | — |
 | Recompensa | $\Delta HV$ normalizado do arquivo na janela da decisão, × 100 para o treino | D2, D7 |
 | Normalização | Limites exatos da instância: custo entre o layout mais barato e o mais caro; potência entre 0 e o máximo sem esteira; ponto de referência (1, 1) | D5 |
-| Estado | 5 features em [0, 1]: $FE/FE_{max}$; estagnação $\min(v/20, 1)$, com $\varepsilon = 5 \times 10^{-5}$ relativo; $\log_{10}\Delta HV$ (faixa $[10^{-8}, 10^{-1}]$); Spacing; diversidade geográfica dos layouts | D4 |
+| Estado | 5 features em [0, 1]: $FE/FE_{max}$; estagnação $\min(v/20, 1)$, com $\varepsilon = 5 \times 10^{-5}$ relativo; $\log_{10}\Delta HV$ (faixa $[10^{-8}, 10^{-1}]$); Spacing ($c/(1+c)$, D21); taxa de entrada no arquivo (D22) | D4, D21, D22 |
 | Filho idêntico a um pai | Não é avaliado nem contado, nos três crossovers (já aplicado) | D17 |
 | Transições | Todas entram no buffer e na tabela, desde a primeira decisão | D16 |
 
@@ -82,7 +82,7 @@ Uma DQN começa com pesos aleatórios e o buffer vazio [CEC]. A literatura conto
 
 | Parte | Decisão | Onde |
 |---|---|---|
-| Estados do tabular | Melhora ($\log_{10}\Delta HV$ em terços) × diversidade (limites a medir) = 9 estados; 9 × 6 = 54 células | D10, D18 |
+| Estados do tabular | Melhora ($\log_{10}\Delta HV$ em terços) × estagnação ($v = 0$; 1 a 9; ≥ 10) = 9 estados; 9 × 6 = 54 células | D10, D18, D22 |
 | Taxa de aprendizado do tabular | $\alpha = \max(1/n, 0{,}1)$, com $n$ = visitas à célula | D11 |
 | Desconto | $\gamma = 0{,}9$ nos dois agentes | D7, D12 |
 | Tabela inicial | Par nunca usado naquele estado tem prioridade; desempate começando pelo par padrão (`onepoint` + `random`) | D13 |
@@ -170,7 +170,7 @@ O efeito do cold-start está nas primeiras centenas de milhares de avaliações:
 | **2. Estado e recompensa** | Módulo C++ com os limites da D5, o HV 2D do arquivo, as 5 features da D4 e a recompensa da D2, calculados a cada 2.000 avaliações; log de $(s, a, r)$ | Valores conferidos contra um script Python que lê o log | ⏳ |
 | **3. Snapshots densos** | Arquivo Pareto a cada 10.000 avaliações até 300.000 | Curvas de HV do início da busca | ⏳ |
 | **4. Agentes** | Canal C++ ↔ Python (seção 5.1), Double DQN, agente tabular, seletor β(t) e as configurações 2 e 3 | As configurações 2 e 3 rodam na A dentro de 2× o tempo da configuração 1 | ⏳ |
-| **5. Piloto nas instâncias de desenvolvimento** | Execuções das 3 configurações em A e 240, com vento variável | Medidos: limites das faixas de diversidade (D10), ε da estagnação com vento variável (D4, D20), faixa dos valores Q com a escala × 100 (D7), sobrecarga do agente (D19) | ⏳ |
+| **5. Piloto nas instâncias de desenvolvimento** | Execuções das 3 configurações em A e 240, com vento variável | Medidos: ε da estagnação com vento variável (D4, D20), faixa dos valores Q com a escala × 100 (D7), sobrecarga do agente (D19) | ⏳ |
 | **6. Lote e análise** | Lotes no supercomputador; scripts de HV, IGD, Spacing, curvas, testes e frequência das ações | Tabelas e figuras do artigo geradas a partir de `dataset/` | ⏳ |
 
 ### 5.1 Canal de comunicação com o agente
@@ -200,7 +200,6 @@ As decisões de desenho estão fechadas (D1 a D20, índice em [decisoes.md](deci
 
 | Pendência | Quando |
 |---|---|
-| Limites das faixas de diversidade do tabular (D10) | Fase 5 |
 | ε da estagnação com vento variável (D4, D20) | Fase 5 |
 | Escala da recompensa × 100 (D7) | Fase 5 |
 | Sobrecarga do agente e custo final do experimento (D19) | Fase 5 |

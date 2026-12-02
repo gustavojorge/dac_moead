@@ -7,13 +7,13 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D1 | Granularidade A: uma decisão por geração para todos os subproblemas | 2026-11-29 | ✅ Decidida |
 | D2 | Recompensa = ΔHV normalizado; FE/FE_max e Spacing entram no estado | 2026-11-29 | ✅ Decidida |
 | D3 | Intervalo de decisão: a cada 2.000 avaliações (~10 gerações, ~500 decisões por execução); 8.000 avaliações como teste de sensibilidade | 2026-11-30 | ✅ Decidida |
-| D4 | Espaço de estados: 5 dimensões (FE/FE_max, estagnação, log₁₀ ΔHV, Spacing, diversidade geográfica dos layouts) | 2026-11-30 | ✅ Decidida |
+| D4 | Espaço de estados: 5 dimensões (FE/FE_max, estagnação, log₁₀ ΔHV, Spacing, diversidade geográfica dos layouts). A diversidade foi trocada pela taxa de entrada no arquivo na D22 | 2026-11-30 | ✅ Revista na D22 |
 | D5 | Normalização dos objetivos: limites exatos calculados pela instância (custo mínimo e máximo, potência 0 e sem esteira); ponto de referência (1, 1) | 2026-11-30 | ✅ Decidida |
 | D6 | HV reportado no artigo: o usual, normalizado pelos extremos das frentes comparadas em cada instância | 2026-11-30 | ✅ Decidida |
 | D7 | Modelo de RL da parte profunda do Dual-Agent: Double DQN, com a rede do Yousif (MLP 2 × 64, ReLU) | 2026-11-30 | ✅ Decidida |
 | D8 | Início aleatório da configuração 2 (DRL sem mitigação): 30% do orçamento, com sensibilidade em 5% | 2026-11-30 | ✅ Decidida |
 | D9 | Exploração do agente tabular: ε-greedy com ε₀ = 0,1 caindo linearmente até 0 (Yousif 2026) | 2026-11-30 | ✅ Decidida |
-| D10 | Estados do agente tabular: melhora (3 faixas) × diversidade (3 faixas) = 9 estados × 9 pares = 81 células | 2026-12-01 | ✅ Decidida |
+| D10 | Estados do agente tabular: melhora (3 faixas) × diversidade (3 faixas) = 9 estados × 9 pares = 81 células. A diversidade foi trocada pela estagnação na D22, e os pares caíram para 6 na D18 | 2026-12-01 | ✅ Revista na D22 |
 | D11 | Taxa de aprendizado do agente tabular: α = max(1/n, 0,1), com n = visitas à célula | 2026-12-01 | ✅ Decidida |
 | D12 | Fator de desconto do agente tabular: γ = 0,9, o mesmo da DQN | 2026-12-01 | ✅ Decidida |
 | D13 | Tabela inicial do agente tabular: par nunca usado no estado tem prioridade; desempate começando pelo par padrão | 2026-12-01 | ✅ Decidida |
@@ -24,6 +24,8 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Decidida |
 | D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Decidida |
 | D20 | Vento: um cenário por (instância, execução), o mesmo do artigo do CEC 2026, lido de `scripts/wind_scenarios.txt` | 2026-12-01 | ✅ Decidida e aplicada |
+| D21 | Fórmula do Spacing (feature 4): Spacing de Schott (L1) dividido pela distância média entre vizinhas, levado a [0, 1] por x/(1+x) | 2026-12-01 | ✅ Decidida |
+| D22 | Revisão do estado: sai a diversidade geográfica dos layouts, entra a taxa de entrada no arquivo (5 features); o tabular passa a usar melhora × estagnação | 2026-12-02 | ✅ Decidida |
 
 ---
 
@@ -330,8 +332,8 @@ A cada decisão (D3), o agente recebe um vetor com **5 valores**, todos na faixa
 | 1 | Progresso | Consumo do orçamento | $FE / FE_{max}$ | — |
 | 2 | Progresso | Estagnação | $\min(v / T_s, 1)$ | $\varepsilon = 5 \times 10^{-5}$ (relativo, com a normalização da D5), $T_s = 20$ decisões |
 | 3 | Objetivos | Ganho de HV da última janela, em escala log | $(\log_{10}\max(\Delta HV, 10^{-8}) + 8) / 7$, cortado em [0, 1] | Piso $10^{-8}$, faixa $[10^{-8}, 10^{-1}]$ |
-| 4 | Objetivos | Spacing do arquivo | Desvio padrão das distâncias ao vizinho mais próximo, com objetivos normalizados | — |
-| 5 | Decisão | Diversidade geográfica dos layouts | Distância média entre as turbinas de pares de layouts, normalizada | — |
+| 4 | Objetivos | Spacing do arquivo | $c/(1+c)$, com $c$ = Spacing de Schott (L1) dividido pela distância média ao vizinho mais próximo, objetivos normalizados pela D5 | Fórmula na [D21](#d21-fórmula-do-spacing-feature-4) |
+| 5 | Operadores | **Taxa de entrada no arquivo** (substitui a diversidade geográfica, D22) | Fração das avaliações da janela que entraram no arquivo Pareto | — |
 
 As features 1 a 4 olham para a busca e para a **frente** (objetivos). A feature 5 é a única que olha para os **layouts** (espaço de decisão). Nenhuma gasta avaliação: todas usam só o arquivo Pareto e a população.
 
@@ -407,6 +409,8 @@ O rascunho original está em [Espaço de Estados](Espaço%20de%20Estados%20427fd
 
 ### Feature 4: Spacing do arquivo
 
+> Fórmula definida na [D21](#d21-fórmula-do-spacing-feature-4).
+
 - **Como:** desvio padrão das distâncias de cada solução do arquivo à vizinha mais próxima, com custo e potência normalizados pelos mesmos limites fixos da recompensa. 0 = perfeitamente uniforme.
 - **Para que serve:** mostra se a frente tem buracos ou aglomerados.
 - **Precedentes:**
@@ -417,6 +421,8 @@ O rascunho original está em [Espaço de Estados](Espaço%20de%20Estados%20427fd
 - **Atenção:** quando o arquivo enche (300 soluções), o grid adaptativo já espalha as soluções, e o Spacing pode ficar quase constante. Só aparece rodando.
 
 ### Feature 5: diversidade geográfica dos layouts
+
+> **Substituída na [D22](#d22-revisão-do-estado-sai-a-diversidade-entra-a-taxa-de-entrada-no-arquivo)** pela taxa de entrada no arquivo: medida em execuções completas, a diversidade desaba nas primeiras 50 mil avaliações e fica constante depois, sem distinguir os pares.
 
 - **Como:** para dois layouts $a$ e $b$, a distância de $a$ para $b$ é a média, sobre as turbinas de $a$, da distância até a turbina mais próxima de $b$ na mesma zona. A distância entre os dois é a média das duas direções. A feature é a média sobre os 4.950 pares da população (100 soluções), dividida pela diagonal do retângulo das fundações da zona para ficar em [0, 1].
 - **Para que serve:** é a única feature do espaço de decisão. Com a população concentrada, o crossover entre pais quase iguais gera cópias (24–48% dos filhos já saem idênticos a um pai, ver [discussao_reuniao.md](../discussao_reuniao.md)), e um par mais disruptivo (`random`, `worst`) faz mais sentido.
@@ -732,7 +738,7 @@ O agente tabular guarda uma tabela com uma linha por situação da busca (estado
 | Dimensão | Feature (D4) | Faixas |
 |---|---|---|
 | Melhora | Feature 3: $\log_{10}\Delta HV$ escalado para [0, 1] | Baixa [0; 1/3), média [1/3; 2/3), alta [2/3; 1] |
-| Diversidade | Feature 5: diversidade geográfica dos layouts | Baixa, média, alta. **Limites a medir** em execuções do MOEA/D padrão (configuração 1) e depois fixos |
+| ~~Diversidade~~ **Estagnação** (D22) | Feature 2: $\min(v/20, 1)$ | Acabou de melhorar ($v = 0$), parado há pouco ($1 \leq v \leq 9$), parado há muito ($v \geq 10$) |
 
 São **9 estados × 9 pares = 81 células**. As colunas são as mesmas 9 ações da DQN (D7).
 
@@ -757,7 +763,7 @@ Se o BlockCopy sair do conjunto de ações (D1), a tabela fica com 9 × 6 = 54 c
 
 ### Pendências
 
-- **Medir os limites das faixas de diversidade** em execuções do MOEA/D padrão.
+- ~~Medir os limites das faixas de diversidade~~: a diversidade foi trocada pela estagnação (D22), que tem faixas definidas pelo próprio contador.
 - **Tabela inicial:** decidida na [D13](#d13-tabela-inicial-do-agente-tabular-par-nunca-usado-tem-prioridade).
 
 ---
@@ -1192,6 +1198,117 @@ Cada (instância, execução) usa **um cenário de vento** (velocidade e direç�
 
 ---
 
+## D21. Fórmula do Spacing (feature 4)
+
+### Decisão
+
+Com os objetivos do arquivo normalizados pelos limites da D5 ($\hat f_1$ = custo normalizado, $\hat f_2$ = potência normalizada):
+
+1. Para cada solução $i$ do arquivo, a distância à vizinha mais próxima na distância L1 (Schott): $d_i = \min_{j \neq i} \left(|\hat f_1^i - \hat f_1^j| + |\hat f_2^i - \hat f_2^j|\right)$.
+2. Spacing de Schott: $SP = \sqrt{\frac{1}{n-1}\sum_i (\bar d - d_i)^2}$, com $\bar d$ = média dos $d_i$.
+3. Razão pelo espaçamento típico: $c = SP / \bar d$ (coeficiente de variação das distâncias).
+4. Feature: $c / (1 + c)$, em [0, 1). 0 = frente perfeitamente uniforme; perto de 1 = espaçamento muito irregular.
+
+Com menos de 3 soluções no arquivo, a feature vale 0.
+
+### Por que
+
+Medido em 4 execuções completas (A e 240 × `onepoint` + `random` e `blockswap` + `worst`), com o arquivo gravado a cada 10 mil avaliações e a normalização da D5:
+
+| | A | 240 |
+|---|---|---|
+| $SP$ bruto | 0,0024 a 0,0073 | 0,0030 a 0,0067 |
+| $\log_{10} SP$ | −2,61 a −2,14 | −2,53 a −2,17 |
+| $c = SP / \bar d$ | 1,31 a 2,68 | 0,80 a 1,84 |
+| Feature $c / (1 + c)$ | 0,57 a 0,73 | 0,44 a 0,65 |
+
+- **O valor bruto fica colado no zero** (0,002 a 0,007 numa faixa de 0 a 1): a rede não enxergaria a variação.
+- **A escala log não resolve:** ao contrário do ΔHV (D4, feature 3), que varia ~10.000 vezes, o Spacing varia ~3 vezes, e o log o comprime numa faixa estreita.
+- **A razão $c$** muda ao longo da execução e entre os pares, e não depende do tamanho da frente nem do número de soluções no arquivo: mede o quanto o espaçamento varia em relação ao espaçamento típico.
+
+### Base bibliográfica
+
+| Escolha | Base | Situação |
+|---|---|---|
+| Spacing de Schott com distância L1 | Schott (1995), citado por Tsai e Chiang (2026) como a referência [16] do Spacing do estado deles; o Xue et al. (2025) usa o Spacing no estado do Q-learning do MOEA/D | Conferido nos PDFs |
+| Dividir pela distância média entre vizinhas | Sem precedente direto encontrado. Precedentes indiretos: o Xue et al. (2025) tira a escala do Spacing dividindo pelo valor da geração anterior (*"Sp1/Sp0"*); a métrica Spread de Deb et al. (2002) divide os desvios entre vizinhas pela distância média, e o Tsai usa uma versão dela como candidata a estado ([23], Wang et al., 2010) | **Adaptação nossa**, a declarar no artigo; PDF do Deb não conferido |
+| $x / (1 + x)$ | Yousif et al. (2026): *"div_norm = diversity/(diversity + 1)"* | Conferido no PDF |
+
+### Alternativa descartada
+
+| Alternativa | Problema |
+|---|---|
+| Spacing atual dividido pelo da decisão anterior (forma do Xue) | Tem precedente direto, mas mede só se o Spacing melhorou ou piorou, e não o quanto a frente está uniforme; seria ruidosa, como o ΔHV de uma janela curta |
+
+---
+
+## D22. Revisão do estado: sai a diversidade, entra a taxa de entrada no arquivo
+
+### Decisão
+
+**Estado da DQN (5 features):**
+
+| # | Feature | Definição | Onde |
+|---|---|---|---|
+| 1 | Consumo do orçamento | $FE/FE_{max}$ | D4 |
+| 2 | Estagnação | $\min(v/20, 1)$, $\varepsilon = 5 \times 10^{-5}$ relativo | D4 |
+| 3 | Melhora | $\log_{10}\Delta HV$ escalado de $[10^{-8}, 10^{-1}]$ para [0, 1] | D4 |
+| 4 | Spacing | $c/(1+c)$, com $c$ = Spacing de Schott / distância média entre vizinhas | D21 |
+| 5 | **Taxa de entrada no arquivo** | Fração das avaliações da janela da decisão que entraram no arquivo Pareto (retorno de `evaluate_and_register`) | **Nova** |
+
+Sai a **diversidade geográfica dos layouts** (antiga feature 5 da D4).
+
+**Estados do agente tabular (D10):** melhora (feature 3, em terços) × **estagnação** (feature 2: acabou de melhorar, $v = 0$; parado há pouco, $1 \leq v \leq 9$; parado há muito, $v \geq 10$) = 9 estados × 6 pares = 54 células. As duas medidas são relacionadas (melhora alta implica $v = 0$), então ~5 ou 6 dos 9 estados devem aparecer na prática, com mais visitas por célula.
+
+### Por que sai a diversidade
+
+4 execuções completas (A e 240 × `onepoint` + `random` e `blockswap` + `worst`), com a população gravada a cada 50 mil avaliações. Distância média entre as turbinas de dois layouts da população (geográfica) e fração de turbinas em fundações diferentes (Hamming):
+
+| Avaliações | A, geográfica | A, Hamming | 240, geográfica | 240, Hamming |
+|---|---|---|---|---|
+| 0 (população inicial) | 876 m | 0,99 | 634 m | 0,98 |
+| 50 mil | 195–214 m | 0,33–0,34 | 168–181 m | 0,17 |
+| 100 mil a 950 mil | 199–254 m | 0,31–0,36 | 167–212 m | 0,16–0,19 |
+
+1. **Desaba nas primeiras 50 mil avaliações** (~25 decisões) e **fica praticamente constante** até o fim: depois disso, dois layouts quaisquer da população compartilham de 2/3 (A) a mais de 80% (240) das fundações.
+2. **Os dois pares têm a mesma diversidade:** a feature não reflete o que a busca está fazendo.
+3. **Custo:** com 4.950 pares e até 432 turbinas (instância 0), seriam ~900 milhões de distâncias por decisão; com 100 pares amostrados, o ruído (±25%) é maior que a variação da feature.
+4. **No tabular,** depois de 50 mil avaliações tudo cairia numa só faixa de diversidade, e só 3 dos 9 estados seriam úteis.
+
+### Por que entra a taxa de entrada no arquivo
+
+16 execuções completas (A e 240 × os 6 pares fixos e o controlador `random` com 2 sementes), com o arquivo e o número de entradas gravados a cada janela de 2.000 avaliações. Comparação com a outra candidata, o desvio padrão do ΔHV nas últimas 5 decisões (forma de estado do Tsai e Chiang, 2026):
+
+| Critério | Taxa de entrada no arquivo | Desvio do ΔHV (5 decisões) |
+|---|---|---|
+| Varia ao longo da execução | Sim: medianas de 0,05 a 0,10 por fase, faixa de 0,03 a 0,17 | Sim: de 0,77 no início a 0,40–0,51 no fim |
+| Distingue os pares (η² entre os 6 pares fixos, meio / fim) | **A: 0,34 / 0,74; 240: 0,49 / 0,87** | ≤ 0,08 |
+| Correlação (Spearman) com as features atuais | ≤ 0,52 (com $FE/FE_{max}$) | −0,81 com a estagnação (A); 0,60 com o log ΔHV (240) |
+| Ganho de R² na previsão da próxima recompensa | ~0 (0,285 → 0,286 na A) | ~0 (0,285 → 0,289 na A) |
+
+- **A taxa de entrada é a única candidata que reflete o par em uso:** a partir de ~100 mil avaliações, o valor dela depende fortemente do par aplicado, enquanto o log ΔHV quase não muda com o par (η² de 0,01 a 0,04). Ela informa ao agente se o par atual ainda produz soluções não dominadas novas.
+- **O desvio do ΔHV repete a estagnação e o log ΔHV** e não distingue os pares.
+- **Nenhuma feature melhora a previsão da recompensa da próxima janela**, o que confirma que essa recompensa é muito ruidosa (D3); o critério que importa é o estado refletir o efeito da ação.
+- **Custo zero:** a `evaluate_and_register` (fase 1) já devolve se a solução entrou no arquivo.
+
+Achado extra: o **Spacing** (D21) também distingue os pares no fim da busca (η² de 0,54 na A e 0,87 na 240).
+
+### Precedentes
+
+- **Zong et al. (2025):** fração de soluções não dominadas da população no estado ($r_{nd}$, feature 6 da Tabela I). ([Mengjie_zong_2025.pdf](papers/Mengjie_zong_2025.pdf))
+- **Zhao et al. (2026):** número de soluções não dominadas novas no arquivo como recompensa. ([haoyi_zhao.pdf](papers/haoyi_zhao.pdf))
+- **Brambila-Hernández et al. (2024), MOEA/D-QL:** estado = o filho entrou ou não na frente 0 (lido só no resumo, pelo Consensus).
+- **Yousif et al. (2026), estado do tabular:** o estado completo é $[D_t, I_t, St_t]$ (diversidade, melhora e estagnação, Eq. 25–26); trocar a diversidade pela estagnação mantém o tabular dentro desse precedente. ([yousif_2026.pdf](papers/yousif_2026.pdf))
+
+### Cuidados
+
+- **Escala:** a taxa fica entre ~0,03 e 0,17, na parte de baixo de [0, 1]. Não foi aplicada escala nova, para não introduzir uma constante; conferir no piloto (fase 5) se a rede aprende bem com ela.
+- **Limites:** 1 execução por par, só A e 240, vento fixo de 10 m/s.
+
+O teste pode ser refeito com [experiments/pilots/d22_state_features.py](../../experiments/pilots/d22_state_features.py).
+
+---
+
 ## Referências
 
 - F. Ming, W. Gong, L. Wang, Y. Jin. *Constrained Multi-objective Optimization with Deep Reinforcement Learning Assisted Operator Selection*. IEEE/CAA Journal of Automatica Sinica, 2024. arXiv:2402.12381.
@@ -1208,6 +1325,8 @@ Cada (instância, execução) usa **um cenário de vento** (velocidade e direç�
 - K. Li, Á. Fialho, S. Kwong, Q. Zhang. *Adaptive Operator Selection With Bandits for a Multiobjective Evolutionary Algorithm Based on Decomposition*. IEEE Transactions on Evolutionary Computation 18(1), 2014.
 - L. Sun, K. Li. *Adaptive Operator Selection Based on Dynamic Thompson Sampling for MOEA/D*. PPSN XVI, 2020.
 - Y. Tian, X. Li, H. Ma, X. Zhang, K. C. Tan, Y. Jin. *Deep Reinforcement Learning Based Adaptive Operator Selection for Evolutionary Multi-Objective Optimization*. IEEE Transactions on Emerging Topics in Computational Intelligence 7(4), 2023.
+- J. R. Schott. *Fault tolerant design using single and multicriteria genetic algorithm optimization*. Dissertação de mestrado, MIT, 1995. http://hdl.handle.net/1721.1/11582
+- K. Deb, A. Pratap, S. Agarwal, T. Meyarivan. *A Fast and Elitist Multiobjective Genetic Algorithm: NSGA-II*. IEEE Transactions on Evolutionary Computation 6(2), 2002.
 - J. A. Brambila-Hernández et al. *Novel Decomposition-Based Multi-objective Evolutionary Algorithm Using Reinforcement Learning Adaptive Operator Selection (MOEA/D-QL)*. Studies in Computational Intelligence, 2024.
 - H. Guo, S. Ma, Z. Huang, Y. Hu, Z. Ma, X. Zhang, Y.-J. Gong. *Reinforcement Learning-Based Self-Adaptive Differential Evolution through Automated Landscape Feature Learning*. GECCO '25, ACM, 2025. doi:10.1145/3712256.3726309.
 - H. Guo, Y. Ma, Z. Ma, J. Chen, X. Zhang, Z. Cao, J. Zhang, Y.-J. Gong. *Deep Reinforcement Learning for Dynamic Algorithm Selection: A Proof-of-Principle Study on Differential Evolution* (RL-DAS). IEEE Transactions on Systems, Man, and Cybernetics: Systems, 2024. arXiv:2403.02131. ([guo_2024.pdf](papers/guo_2024.pdf))
