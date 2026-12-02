@@ -1,6 +1,6 @@
 # Operadores genéticos
 
-Os operadores compilados no executável e as regras que todo operador precisa seguir. Os seis operadores deste documento formam o **pool de ações** do agente de RL ([roadmap_cec_drl_operators.md](../cec_cold_start/roadmap_cec_drl_operators.md#22-espaço-de-ações-a)).
+Os operadores compilados no executável e as regras que todo operador precisa seguir. Os seis operadores deste documento formam o pool do agente de RL. Nos experimentos, as ações são os 6 pares de `onepoint` e `blockswap` com as três mutações; o BlockCopy fica fora (D18 de [decisoes.md](../cec_cold_start/decisoes.md), resumo em [roadmap_cec_drl_operators.md](../cec_cold_start/roadmap_cec_drl_operators.md#2-formulação-como-mdp)).
 
 | Tipo | Valor do argumento | Operador | Arquivo | Escopo espacial |
 |---|---|---|---|---|

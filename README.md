@@ -65,6 +65,7 @@ O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `da
 │   ├── moead/<inst>/<run>/        # Saída das execuções (não versionada)
 │   └── reference/moead/           # Resultados de referência (A, 172, 240, 456), não comparáveis com o código atual
 ├── docs/                          # Documentação (tabela acima)
+├── experiments/pilots/            # Scripts que refazem os testes pilotos das decisões (docs/cec_cold_start/decisoes.md)
 └── src/moead/
     ├── main.cpp                   # Ponto de entrada: lê a instância e chama moead()
     ├── instance_info.cpp          # Leitura da instância, curvas das turbinas, turbinas fixas

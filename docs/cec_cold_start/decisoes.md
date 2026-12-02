@@ -1,6 +1,6 @@
 # Decisões de projeto do agente DRL
 
-Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators.md): o que foi decidido, por quê e quais trabalhos da literatura servem de precedente. Os PDFs citados com arquivo estão em [papers/](papers/).
+Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators.md): o que foi decidido, por quê e quais trabalhos da literatura servem de precedente. Os PDFs citados com arquivo estão em [papers/](papers/). Os testes pilotos podem ser refeitos com os scripts de [experiments/pilots/](../../experiments/pilots/README.md).
 
 | # | Decisão | Data | Status |
 |---|---|---|---|
