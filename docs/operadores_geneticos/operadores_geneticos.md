@@ -112,7 +112,7 @@ Não há penalização: a viabilidade vem da construção ([wflop.md](../wflop.m
 2. **Agir zona a zona**, sem trocar turbinas de zona.
 3. **Ocupar só fundações candidatas** e no máximo uma turbina por fundação.
 4. **Manter `grid[z][p]` e `turbines[z][k].index` consistentes**, com ids únicos a partir de `fixd.size()`.
-5. **Seguir o bloco de contagem**: quem avalia chama `pareto->adicionarSol`, incrementa `countRevalue` e salva os snapshots. Filho com o mesmo layout da base não deve ser avaliado (regra do Block Swap e do BlockCopy).
+5. **Avaliar por `evaluate_and_register`**: a função ([evaluation.cpp](../../src/moead/src/global_modules/evaluation/evaluation.cpp)) calcula os objetivos, registra no arquivo, conta a avaliação e salva os snapshots. Filho com o mesmo layout de um dos pais não deve ser avaliado (D17). Um operador novo também precisa entrar na tabela de [operators.cpp](../../src/moead/src/global_modules/genetic_operators/operators.cpp).
 6. **Gerenciar a memória** como o resto do código: soluções são `new`/`delete` manuais, e o arquivo Pareto é dono das cópias que recebe.
 7. **Entrar no `Makefile`** (`SRC_FILES`), com o header em `headers/` espelhando `src/`.
 

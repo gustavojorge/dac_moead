@@ -26,6 +26,7 @@ SRC_FILES = \
     $(SRC_DIR)/adaptive_grid/Grid.cpp \
     $(SRC_DIR)/global_modules/dominates.cpp \
     $(SRC_DIR)/global_modules/isEqual.cpp \
+    $(SRC_DIR)/global_modules/evaluation/evaluation.cpp \
     $(POPULATION_DIR)/population.cpp \
     $(RSOLUTION_DIR)/generate_rSolution.cpp \
     $(META_DIR)/mutation.cpp \
@@ -34,10 +35,12 @@ SRC_FILES = \
     $(CROSS_DIR)/crossover.cpp \
     $(CROSS_DIR)/block_swap_crossover.cpp \
     $(CROSS_DIR)/block_copy_crossover.cpp \
+    $(SRC_DIR)/global_modules/genetic_operators/operators.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/generate_neighborhood.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/generate_weight_vectors.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/get_best_z_point.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/tchebycheff.cpp \
+    $(SRC_DIR)/metaheuristics/moead/modules/controller.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/updateEP.cpp \
     $(SRC_DIR)/metaheuristics/moead/moead.cpp \
     ${SRC_DIR}/metaheuristics/nsga2/modules/binary_tournament.cpp \

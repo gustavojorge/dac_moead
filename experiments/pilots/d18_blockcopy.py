@@ -39,10 +39,8 @@ static void bc_dump(){
     return base_solution;
   }
 """),
-    ("""  calculate_cost(offspring_solution);
-  calculate_power(offspring_solution);
-""", """  calculate_cost(offspring_solution);
-  calculate_power(offspring_solution);
+    ("""  evaluate_and_register(offspring_solution);
+""", """  evaluate_and_register(offspring_solution);
   {
     double c1 = offspring_solution.fitness.first, p1 = offspring_solution.fitness.second;
     double c0 = base_solution.fitness.first, p0 = base_solution.fitness.second;
@@ -70,8 +68,8 @@ SUCCESS = [
     ("#include <random>\n", "#include <random>\n#include <fstream>\n"),
     ("  while (countRevalue < stop_criteria) {\n", "  long long sc_children = 0, sc_success = 0;\n\n  while (countRevalue < stop_criteria) {\n"),
     ("      //CROSSOVER\n", "      bool did_cross = false, did_mut = false;\n      //CROSSOVER\n"),
-    ("        *child2 = crossover_operator(*parentB, *parentA);\n      }\n",
-     "        *child2 = crossover_operator(*parentB, *parentA);\n        did_cross = true;\n      }\n"),
+    ("        *child2 = apply_crossover(action.first, *parentB, *parentA);\n      }\n",
+     "        *child2 = apply_crossover(action.first, *parentB, *parentA);\n        did_cross = true;\n      }\n"),
     ("      if((static_cast<double>(rand()) / RAND_MAX) < input_mutation_prob){\n",
      "      if((static_cast<double>(rand()) / RAND_MAX) < input_mutation_prob){\n        did_mut = true;\n"),
     ("      // Step 2.4: Neighboring solutions update\n", """      if (did_cross && !did_mut) {

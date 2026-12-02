@@ -32,6 +32,7 @@ cd scripts
 | `<crossover>` | `onepoint` (padrão), `blockswap`, `blockcopy` |
 | `<mutação>` | `random` (padrão), `worst`, `movement` |
 | `<semente>` | Inteiro; padrão: o relógio. Vai para o `log.txt` |
+| `<controlador>` | `fixed` (padrão) ou `random` (sorteia um dos 6 pares a cada 2.000 avaliações) |
 
 O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `dataset/moead/<inst>/<run>/`. O orçamento é de 1.000.000 avaliações (~4 min na instância A).
 

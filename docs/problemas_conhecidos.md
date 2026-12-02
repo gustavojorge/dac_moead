@@ -15,7 +15,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 | 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ✅ Corrigido |
 | 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | ⚪ | ❌ Aberto (não ocorre nas 516 instâncias) |
 | 5 | Interpolação da curva da turbina fixa usa `power` | Menor | ⚪ | ❌ Aberto |
-| 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | ⚪ | ❌ Aberto (resolver na fase 1 do roadmap) |
+| 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | ⚪ | ✅ Corrigido (fase 1) |
 | 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
 | 8 | `cout << argc` no topo do `log.txt` | Menor | ⚪ | ❌ Aberto |
 | 9 | `__pycache__/*.pyc` versionado | Menor | ⚪ | ❌ Aberto |
@@ -56,6 +56,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 **5.** Na leitura da curva da turbina fixa, a interpolação usa `power` (da turbina móvel, ainda 0) em vez do valor anterior. Só afeta ventos que não estão exatamente na tabela.
 
 **6.** O orçamento pode ser ultrapassado em até ~400 avaliações (critério checado só no início da geração). O resultado salvo não é afetado: o arquivo `<inst>_moead_1000000.txt` e o layout são gravados no instante em que o contador chega a exatamente 1.000.000, dentro do operador que fez a avaliação, e as avaliações extras ficam fora deles. O excesso só gasta CPU (no máximo ~0,04% do orçamento). *DRL:* a última decisão da execução pode ter uma janela menor que 2.000 avaliações (uma em ~500). Checar o critério por decisão resolve, e a mudança entra na fase 1 do [roadmap](cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico), quando o laço do MOEA/D for reorganizado para o agente.
+*Correção:* o `moead.cpp` confere o orçamento também antes de cada subproblema, e a execução passa no máximo 4 avaliações do limite (um subproblema já iniciado termina).
 
 **7.** Código morto: `tch_vector` e `updateEP` são calculados ou declarados, mas não usados; `nsga2.cpp` é compilado, mas não chamado.
 

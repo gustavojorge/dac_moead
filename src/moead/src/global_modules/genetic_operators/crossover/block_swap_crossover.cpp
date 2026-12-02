@@ -1,5 +1,6 @@
 #include "../../../../headers/global_modules/generate_initial_population/population.h"
 #include "../../../../headers/global_modules/genetic_operators/block_swap_crossover.h"
+#include "../../../../headers/global_modules/evaluation.h"
 #include <cmath>
 #include <cstdlib>
 #include <string>
@@ -121,24 +122,7 @@ Solution block_swap_crossover(Solution &base_solution, Solution &donor_solution)
     return donor_solution;
   }
 
-  calculate_cost(offspring_solution);
-  calculate_power(offspring_solution);
-
-  Solution * sol = new Solution(offspring_solution);
-  pareto->adicionarSol(sol);
-
-  delete sol;
-
-  countRevalue++;
-
-  if(countRevalue % 100000 == 0){
-    string path = instance + "_" + algorithm + "_" + to_string(countRevalue) + ".txt";
-    pareto->printAllSolutions(root_folder + path);
-
-    if(countRevalue >= stop_criteria){
-      pareto->printAllSolutionsLayout(root_folder + instance + "_" + algorithm + "_layout.txt");
-    }
-  }
+  evaluate_and_register(offspring_solution);
 
   return offspring_solution;
 }

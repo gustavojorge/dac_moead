@@ -134,11 +134,11 @@ Implementação: `calculate_interference` em [generate_rSolution.cpp](../src/moe
 
 - **Máximo**: `stop_criteria = 1.000.000` avaliações ([main.cpp](../src/moead/main.cpp)). O contador global é `countRevalue`.
 - **O que conta como 1 avaliação**: cada chamada de `calculate_cost` + `calculate_power` sobre uma solução nova, isto é, cada solução da população inicial, cada filho de crossover e cada mutação. Nos três crossovers, o filho que sai com o mesmo layout de um dos pais não é avaliado nem contado (D17 de [decisoes.md](cec_cold_start/decisoes.md)).
-- **Quem avalia também registra**: chama `pareto->adicionarSol`, incrementa `countRevalue`, salva o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. Esse bloco está duplicado em `population.cpp` e em cada operador.
+- **Quem avalia também registra**: chama `pareto->adicionarSol`, incrementa `countRevalue`, salva o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. Esse bloco fica numa função só, `evaluate_and_register` ([evaluation.cpp](../src/moead/src/global_modules/evaluation/evaluation.cpp)), chamada pela população inicial e por todos os operadores.
 - **Como é gasto**:
   - 100 avaliações na população inicial;
   - por subproblema: 0, 2 ou 4 avaliações (crossover com prob. 0,5 gera 2 filhos; mutação com prob. 0,5 muta os 2) → em média **~200 avaliações por geração**, ou cerca de **5.000 gerações**.
-- **Parada**: o critério só é verificado no início de cada geração, então a execução pode passar até ~400 avaliações do orçamento. O arquivo final é gravado exatamente na avaliação 1.000.000, então o resultado salvo não é afetado (problema 6 de [problemas_conhecidos.md](problemas_conhecidos.md)).
+- **Parada**: o critério é verificado no início de cada geração e antes de cada subproblema. Um subproblema já iniciado termina, então a execução passa no máximo 4 avaliações do orçamento; o arquivo final é gravado exatamente na avaliação 1.000.000 (problema 6 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
 

@@ -93,8 +93,10 @@ $$
    1.3 Vizinhança B(i): os T = 10 vetores mais próximos de λᵢ (sem incluir i)
    1.4 z* = (max f1, max f2) da população inicial
 
-2. Enquanto countRevalue < 1.000.000 (checado no início de cada geração):
-   Para cada subproblema i = 0..N−1:
+2. Enquanto countRevalue < 1.000.000:
+   A cada 2.000 avaliações (no início da geração que completa o intervalo):
+     o controlador escolhe o par (crossover, mutação)
+   Para cada subproblema i = 0..N−1 (para se o orçamento acabar):
      2.1 Sorteia dois pais distintos k, l ∈ B(i)
      2.2 Com prob. 0,5: filho1 = crossover(k, l), filho2 = crossover(l, k)
          Com prob. 0,5 (um sorteio para os dois): mutação em filho1 e filho2
@@ -103,7 +105,7 @@ $$
      2.4 Para cada j ∈ B(i): substitui xⱼ se g_te(filho | λⱼ, z*) ≤ g_te(xⱼ | λⱼ, z*)
 ```
 
-O crossover e a mutação são escolhidos uma vez por execução, pelos argumentos `crossover_type` e `mutation_type` ([guia_execucao.md](guia_execucao.md#3-linha-de-comando)). Os sorteios em 2.2 são o ponto em que o agente de RL vai atuar ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md)).
+O par é escolhido por um controlador ([controller.cpp](../src/moead/src/metaheuristics/moead/modules/controller.cpp)): o `fixed` (padrão) usa o crossover e a mutação dos argumentos 5 e 6 a execução inteira, e o `random` sorteia um dos 6 pares dos experimentos a cada decisão ([guia_execucao.md](guia_execucao.md#3-linha-de-comando)). O agente de RL entra como mais um controlador ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md)).
 
 ---
 

@@ -12,6 +12,7 @@
 #include "../../../headers/metaheuristics/moead/modules/generate_neighborhood.h"
 #include "../../../headers/metaheuristics/moead/modules/get_best_z_point.h"
 #include "../../../headers/metaheuristics/moead/modules/tchebycheff.h"
+#include "../../../headers/metaheuristics/moead/modules/controller.h"
 
 #include "../../../headers/global_modules/genetic_operators/mutation.h"
 #include "../../../headers/global_modules/genetic_operators/worst_turbine_mutation.h"
@@ -19,6 +20,7 @@
 #include "../../../headers/global_modules/genetic_operators/crossover.h"
 #include "../../../headers/global_modules/genetic_operators/block_swap_crossover.h"
 #include "../../../headers/global_modules/genetic_operators/block_copy_crossover.h"
+#include "../../../headers/global_modules/genetic_operators/operators.h"
 
 #include "../../../headers/global_modules/dominates.h"
 #include "../../../headers/global_modules/isEqual.h"
@@ -37,12 +39,6 @@ void moead(vector<Solution>& population){
   double input_cross_prob = 0.5;
   double input_mutation_prob = 0.5;
   int number_of_neighbors = 10;
-  Solution (*crossover_operator)(Solution&, Solution&) = crossover;
-  if(crossover_type == "blockswap"){
-    crossover_operator = block_swap_crossover;
-  } else if(crossover_type == "blockcopy"){
-    crossover_operator = block_copy_crossover;
-  }
 
   // Step 1.1: Initialize EP (External Population)
   //The EP vector will contain only the non-dominated and not equal solutions from the initial population
@@ -70,11 +66,25 @@ void moead(vector<Solution>& population){
 
   ofstream infoRun(root_folder + "infoRun.txt");
 
+  // Step 2.0: The controller chooses the (crossover, mutation) pair every DECISION_INTERVAL evaluations
+  controller_init();
+  pair<int, int> action = controller_decide();
+  int last_decision = countRevalue;
+
   while (countRevalue < stop_criteria) {
+
+    if (countRevalue - last_decision >= DECISION_INTERVAL) {
+      action = controller_decide();
+      last_decision = countRevalue;
+    }
 
     infoRun << "Generation " << generation << " | Revalues: " << countRevalue << " | GridSize: " << pareto->getSize() << endl;
 
     for (int i = 0; i < size_population; i++) {
+
+      if (countRevalue >= stop_criteria) {
+        break;
+      }
 
       // Step 2.1: Reproduction
       // Randomly select two indices k and l from the neighborhood B(i)
@@ -101,21 +111,13 @@ void moead(vector<Solution>& population){
       //CROSSOVER
 
       if((static_cast<double>(rand()) / RAND_MAX) < input_cross_prob){ 
-        *child1 = crossover_operator(*parentA, *parentB);
-        *child2 = crossover_operator(*parentB, *parentA);
+        *child1 = apply_crossover(action.first, *parentA, *parentB);
+        *child2 = apply_crossover(action.first, *parentB, *parentA);
       }
 
       if((static_cast<double>(rand()) / RAND_MAX) < input_mutation_prob){
-        if(mutation_type == "worst"){
-          worst_turbine_mutation(*child1, lambda_vector[i].first);
-          worst_turbine_mutation(*child2, lambda_vector[i].first);
-        } else if(mutation_type == "movement"){
-          movement_mutation(*child1);
-          movement_mutation(*child2);
-        } else {
-          mutation(*child1);
-          mutation(*child2);
-        }
+        apply_mutation(action.second, *child1, lambda_vector[i].first);
+        apply_mutation(action.second, *child2, lambda_vector[i].first);
       }
 
       delete parentA;

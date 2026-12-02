@@ -13,7 +13,7 @@ MOEA/D em C++17 para o WFLOP biobjetivo: posicionar turbinas eólicas offshore e
 make -C src/moead rebuild                      # só compila (gera src/moead/moead)
 
 cd scripts
-./exe/moead <inst> <saida/> [<angulo> <vento> [<onepoint|blockswap|blockcopy> [<random|worst|movement> [<semente>]]]]] # padrão: 30°, 10 m/s, onepoint, random, semente do relógio
+./exe/moead <inst> <saida/> [<angulo> <vento> [<onepoint|blockswap|blockcopy> [<random|worst|movement> [<semente> [<fixed|random>]]]]] # padrão: 30°, 10 m/s, onepoint, random, semente do relógio, controlador fixed
 ./batch.sh                                     # 52 processos nohup, 20 runs por instância
 ```
 
@@ -33,11 +33,11 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 
 ## Arquitetura
 
-- `main.cpp` — globais (`pareto`, `countRevalue`, `stop_criteria = 1000000`, `algorithm = "moead"`, `instance`, `root_folder`); lê `argv[1]` e `argv[2]` e chama `moead()`.
+- `main.cpp` — globais (`pareto`, `countRevalue`, `stop_criteria = 1000000`, `algorithm = "moead"`, `instance`, `root_folder`, `crossover_type`, `mutation_type`, `seed`, `controller_type`); lê `argv[1]`, `argv[2]`, `argv[5]` a `argv[8]` e chama `moead()`.
 - `instance_info.cpp` — globais do problema: `foundations[z]`, `fixd`, `turbines_per_zone`, `num_zones`, `wind`, `angle`, `power`, `thrust_coef`. Lê `argv[3]`/`argv[4]` (ângulo/vento) só se `argc >= 5`.
 - `src/global_modules/generate_initial_population/generate_random_solution/generate_rSolution.cpp` — solução aleatória, `calculate_cost`, `calculate_power` e `calculate_interference` (wake de Jensen com soma quadrática).
 - `src/metaheuristics/moead/` — `moead.cpp` (laço principal) e `modules/` (pesos, vizinhança, z*, Tchebycheff).
-- `src/global_modules/genetic_operators/` — `crossover.cpp` (um ponto), `block_swap_crossover.cpp` (retângulo, Tran et al. 2013), `block_copy_crossover.cpp` (padrão do doador transladado, Mayo & Zheng 2015) , `mutation.cpp`, `worst_turbine_mutation.cpp` e `movement_mutation.cpp` (os únicos compilados). O `moead.cpp` escolhe o crossover pelo global `crossover_type` (`argv[5]`, padrão `onepoint`); os três têm a assinatura `Solution (Solution&, Solution&)`. A mutação é escolhida pelo global `mutation_type` (`argv[6]`, padrão `random`): `mutation.cpp` (turbina sorteada) ou `worst_turbine_mutation.cpp` (pior turbina em custo ou potência, Ju & Liu 2019), que recebe o peso do custo `lambda_vector[i].first` como probabilidade do foco, ou `movement_mutation.cpp` (passo local para uma das k = ⌊fundações / turbinas⌋ fundações livres mais próximas, Tran et al. 2013).
+- `src/global_modules/genetic_operators/` — `crossover.cpp` (um ponto), `block_swap_crossover.cpp` (retângulo, Tran et al. 2013), `block_copy_crossover.cpp` (padrão do doador transladado, Mayo & Zheng 2015) , `mutation.cpp`, `worst_turbine_mutation.cpp` e `movement_mutation.cpp` (os únicos compilados). A tabela `operators.cpp` numera os 3 crossovers e as 3 mutações (`CROSSOVER_NAMES`, `MUTATION_NAMES`) e os aplica por índice (`apply_crossover`, `apply_mutation`; as mutações recebem o peso do custo e só a `worst` o usa). O `moead.cpp` pede o par `(crossover, mutação)` ao controlador (`modules/controller.cpp`) no início da execução e a cada `DECISION_INTERVAL` = 2.000 avaliações (na primeira geração que completa o intervalo). Controladores: `fixed` (`argv[8]`, padrão; usa `crossover_type` de `argv[5]` e `mutation_type` de `argv[6]`) e `random` (sorteio uniforme entre os 6 pares dos experimentos, sem o BlockCopy; gerador próprio com semente `seed + 1`). As mutações: `mutation.cpp` (turbina sorteada) ou `worst_turbine_mutation.cpp` (pior turbina em custo ou potência, Ju & Liu 2019), que recebe o peso do custo `lambda_vector[i].first` como probabilidade do foco, ou `movement_mutation.cpp` (passo local para uma das k = ⌊fundações / turbinas⌋ fundações livres mais próximas, Tran et al. 2013).
 - `src/adaptive_grid/` — `BoundedParetoSet` (arquivo global, máx. 300, grid adaptativo).
 - `src/metaheuristics/nsga2/` é compilado, mas não é chamado; `src/utils/` não é compilado. Os `.cpp` de `metafeatures/` foram removidos; restam os headers em `headers/metafeatures/` e os includes comentados em `headers/main.h`.
 - Headers ficam em `headers/` espelhando `src/`. Um `.cpp` novo precisa entrar em `SRC_FILES` no `Makefile`.
@@ -45,7 +45,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 
 ## Invariantes que precisam ser mantidas
 
-- **Contagem de avaliações**: quem avalia uma solução (`calculate_cost` + `calculate_power`) também deve chamar `pareto->adicionarSol`, incrementar `countRevalue`, salvar o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. Hoje isso está duplicado em `population.cpp`, `crossover.cpp`, `block_swap_crossover.cpp`, `block_copy_crossover.cpp`, `mutation.cpp`, `worst_turbine_mutation.cpp` e `movement_mutation.cpp`.
+- **Contagem de avaliações**: toda avaliação passa por `evaluate_and_register` (`src/global_modules/evaluation/evaluation.cpp`), que calcula custo e potência, chama `pareto->adicionarSol` (e devolve se a solução entrou), incrementa `countRevalue`, salva o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. A população inicial, já avaliada por `generate_solution`, usa só `register_evaluation`. Operador novo chama essas funções em vez de repetir o bloco. Filho com o mesmo layout de um dos pais não é avaliado (D17).
 - **Representação**: `grid[z][p]` guarda o id da turbina ou `0` (vazio); `turbines[z][k].index` aponta para a fundação `p`. Os dois precisam ficar consistentes. Ids das móveis começam em `fixd.size()` e precisam ser únicos na solução (o wake ignora pares com o mesmo id). `Turbine::generated_power` é preenchido pelo `calculate_power` e só vale para soluções avaliadas; a Worst Turbine Mutation depende dele.
 - **Viabilidade por construção**: número exato de turbinas por zona, uma turbina por fundação, sem troca de zona. Novos operadores precisam preservar isso (não há penalização).
 - **Sentido dos objetivos**: tudo é maximização; z* é o máximo e as saídas escrevem `abs(custo)`.

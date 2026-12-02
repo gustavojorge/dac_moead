@@ -1,5 +1,6 @@
 #include "./headers/main.h"
 #include "./headers/globals.h"
+#include "./headers/metaheuristics/moead/modules/controller.h"
 
 #include <iostream>
 #include <string>
@@ -16,6 +17,7 @@ string root_folder = "./";
 string crossover_type = "onepoint";
 string mutation_type = "random";
 unsigned int seed = time(nullptr);
+string controller_type = "fixed";
 
 int main(int argc, char* argv[]){
 
@@ -41,6 +43,15 @@ int main(int argc, char* argv[]){
             cerr << "ERROR: Invalid seed: " << argv[7] << " (use a non-negative integer)" << endl;
             return 1;
         }
+    }
+
+    if(argc > 8){
+        controller_type = argv[8];
+    }
+
+    if(controller_type != "fixed" && controller_type != "random"){
+        cerr << "ERROR: Invalid controller: " << controller_type << " (use fixed or random)" << endl;
+        return 1;
     }
 
     if(crossover_type != "onepoint" && crossover_type != "blockswap" && crossover_type != "blockcopy"){
@@ -72,7 +83,8 @@ int main(int argc, char* argv[]){
     cout << "Angle: " << angle << endl;
     cout << "Crossover: " << crossover_type << endl;
     cout << "Mutation: " << mutation_type << endl;
-    cout << "Seed: " << seed << endl << endl;
+    cout << "Seed: " << seed << endl;
+    cout << "Controller: " << controller_type << endl << endl;
 
     cout << "Run time:" << endl;
     

@@ -64,7 +64,7 @@ O que esses dados representam está em [wflop.md](wflop.md#1-zonas-e-fundações
 
 ```bash
 cd scripts
-./exe/moead <instância> <pasta_saida/> [<ângulo> <vento> [<crossover> [<mutação> [<semente>]]]]
+./exe/moead <instância> <pasta_saida/> [<ângulo> <vento> [<crossover> [<mutação> [<semente> [<controlador>]]]]]
 ```
 
 | Arg | Exemplo | Descrição |
@@ -76,6 +76,7 @@ cd scripts
 | `crossover` | `blockswap` | `onepoint` (padrão), `blockswap` ou `blockcopy`. Só é lido se `ângulo` e `vento` forem passados; outro valor encerra com erro |
 | `mutação` | `worst` | `random` (padrão), `worst` ou `movement`. Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
 | `semente` | `7` | Inteiro não negativo que alimenta todos os geradores aleatórios (`rand()` e o `mt19937` do MOEA/D). Só é lido se os cinco argumentos anteriores forem passados. Padrão: o relógio (`time(nullptr)`). A semente usada vai sempre para o `log.txt` |
+| `controlador` | `random` | Quem escolhe o par (crossover, mutação) a cada 2.000 avaliações: `fixed` (padrão; o crossover e a mutação acima, a execução inteira) ou `random` (sorteio uniforme entre os 6 pares dos experimentos, sem o BlockCopy). Só é lido se os seis argumentos anteriores forem passados; outro valor encerra com erro |
 
 Exemplos com o cenário de vento padrão:
 
@@ -85,7 +86,7 @@ Exemplos com o cenário de vento padrão:
 ./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint movement    # Movement Mutation
 ```
 
-Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). Nos lotes, o `moead.sh` passa o ângulo e o vento de cada (instância, run) lidos de [wind_scenarios.txt](../scripts/wind_scenarios.txt), os mesmos cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)), com a semente igual ao número da execução (run *r* → semente *r*). O crossover e a mutação são os argumentos 3 e 4 do `moead.sh` (padrão `onepoint` e `random`).
+Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). Nos lotes, o `moead.sh` passa o ângulo e o vento de cada (instância, run) lidos de [wind_scenarios.txt](../scripts/wind_scenarios.txt), os mesmos cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)), com a semente igual ao número da execução (run *r* → semente *r*). O crossover, a mutação e o controlador são os argumentos 3, 4 e 5 do `moead.sh` (padrão `onepoint`, `random` e `fixed`).
 
 ---
 

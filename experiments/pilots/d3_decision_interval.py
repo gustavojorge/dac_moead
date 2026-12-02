@@ -23,10 +23,10 @@ def patch(crossovers, mutations):
     return {
         "src/metaheuristics/moead/moead.cpp": [
             ("#include <random>\n", "#include <random>\n#include <fstream>\n#include <string>\n#include <unistd.h>\n#include <sys/wait.h>\n"),
-            ("""  ofstream infoRun(root_folder + "infoRun.txt");
+            ("""  int last_decision = countRevalue;
 
   while (countRevalue < stop_criteria) {
-""", f"""  ofstream infoRun(root_folder + "infoRun.txt");
+""", f"""  int last_decision = countRevalue;
 
   vector<int> checkpoints = {{{cps}}};
   vector<string> cxs = {{{cxs}}};
@@ -53,9 +53,7 @@ def patch(crossovers, mutations):
               child_g0 = generation;
               crossover_type = cxs[c];
               mutation_type = mus[m];
-              crossover_operator = crossover;
-              if (crossover_type == "blockswap") crossover_operator = block_swap_crossover;
-              else if (crossover_type == "blockcopy") crossover_operator = block_copy_crossover;
+              action = {{crossover_index(crossover_type), mutation_index(mutation_type)}};
               unsigned int seed = 1000003u * (next_cp + 1) + 7919u * (c * 3 + m) + 104729u * rep + (unsigned int) getpid();
               srand(seed);
               gen.seed(seed);

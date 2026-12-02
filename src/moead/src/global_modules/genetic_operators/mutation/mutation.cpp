@@ -1,5 +1,6 @@
 #include "../../../../headers/global_modules/generate_initial_population/population.h"
 #include "../../../../headers/global_modules/genetic_operators/mutation.h"
+#include "../../../../headers/global_modules/evaluation.h"
 #include <algorithm>
 #include <cstdlib>
 using namespace std;
@@ -82,23 +83,5 @@ void mutation(Solution &solution){
   int i = rand() % solution.turbines.size();
   mutationAux(solution, i);
 
-  calculate_cost(solution);
-  calculate_power(solution);
-
-  Solution *sol = new Solution(solution);
-  pareto->adicionarSol(sol);
-
-  countRevalue++;
-
-  if(countRevalue % 100000 == 0){
-    string path = instance + "_" + algorithm + "_" + to_string(countRevalue) + ".txt";
-
-    pareto->printAllSolutions(root_folder + path);
-
-    if(countRevalue >= stop_criteria){
-      pareto->printAllSolutionsLayout(root_folder + instance + "_" + algorithm + "_layout.txt");
-    }
-  }
-
-  delete sol;
+  evaluate_and_register(solution);
 }
