@@ -6,6 +6,10 @@ using namespace std;
 static long long window_size = 0;
 static long long window_accepted = 0;
 
+static bool is_snapshot(int evaluations){
+  return evaluations % 100000 == 0 || (evaluations <= 300000 && evaluations % 50000 == 0);
+}
+
 bool register_evaluation(Solution &solution){
 
   Solution * sol = new Solution(solution);
@@ -20,7 +24,7 @@ bool register_evaluation(Solution &solution){
 
   countRevalue++;
 
-  if(countRevalue % 100000 == 0){
+  if(is_snapshot(countRevalue)){
     string path = instance + "_" + algorithm + "_" + to_string(countRevalue) + ".txt";
     pareto->printAllSolutions(root_folder + path);
 

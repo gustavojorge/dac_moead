@@ -117,7 +117,7 @@ Em `dataset/moead/<inst>/<run>/`:
 | `log.txt` | Escrito pelo `moead.sh`: instância, run, nº de subproblemas, vizinhos, turbinas fixas e móveis, vento, ângulo, crossover, mutação e tempo (`time`) |
 | `infoRun.txt` | Por geração: avaliações acumuladas e tamanho do arquivo Pareto |
 | `decisions.csv` | Uma linha por decisão do controlador (a cada 2.000 avaliações) e uma final: número da decisão, avaliações, HV do arquivo (limites da D5), recompensa (ΔHV desde a decisão anterior), contador de estagnação, as 5 features do estado (D22) e o par escolhido para a janela seguinte (`-` na linha final) |
-| `<inst>_moead_<N>.txt` | Arquivo Pareto a cada 100.000 avaliações (`N = 100000, …, 1000000`). Cada linha: `custo potência` (custo em valor absoluto) |
+| `<inst>_moead_<N>.txt` | Arquivo Pareto a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (`N = 50000, 100000, 150000, …, 300000, 400000, …, 1000000`). Cada linha: `custo potência` (custo em valor absoluto) |
 | `<inst>_moead_layout.txt` | Gerado na avaliação 1.000.000: coordenadas `x y` das turbinas móveis de cada solução do arquivo, com uma linha em branco entre soluções |
 
 **Resultados de referência:** `dataset/reference/moead/` tem as 20 execuções das instâncias A, 172, 240 e 456, com a mesma estrutura. Foram gerados por uma versão anterior, que **sorteava o vento da rosa dos ventos** (ex.: A/run 1 → 13 m/s, 330°), antes da correção dos ids repetidos (C5 em [problemas_conhecidos.md](problemas_conhecidos.md)). **Não são comparáveis** com o código atual. Ficam fora de `dataset/moead/` para que o lote não os sobrescreva.

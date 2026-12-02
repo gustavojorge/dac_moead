@@ -36,7 +36,7 @@ python3 d18_blockcopy.py --out /tmp/piloto_d18b --destination base-turbine  # te
 python3 d22_state_features.py --out /tmp/piloto_d22
 ```
 
-Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--budget` (orçamento menor, só para verificar os scripts; os snapshots são gravados a cada 100 mil avaliações) e `--analyze-only` (refaz só a análise sobre uma pasta já rodada).
+Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--budget` (orçamento menor, só para verificar os scripts; os snapshots são gravados a cada 50 mil avaliações até 300 mil e a cada 100 mil depois) e `--analyze-only` (refaz só a análise sobre uma pasta já rodada).
 
 ## Verificações
 

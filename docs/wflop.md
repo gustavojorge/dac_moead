@@ -134,7 +134,7 @@ Implementação: `calculate_interference` em [generate_rSolution.cpp](../src/moe
 
 - **Máximo**: `stop_criteria = 1.000.000` avaliações ([main.cpp](../src/moead/main.cpp)). O contador global é `countRevalue`.
 - **O que conta como 1 avaliação**: cada chamada de `calculate_cost` + `calculate_power` sobre uma solução nova, isto é, cada solução da população inicial, cada filho de crossover e cada mutação. Nos três crossovers, o filho que sai com o mesmo layout de um dos pais não é avaliado nem contado (D17 de [decisoes.md](cec_cold_start/decisoes.md)).
-- **Quem avalia também registra**: chama `pareto->adicionarSol`, incrementa `countRevalue`, salva o snapshot quando `countRevalue % 100000 == 0` e o layout quando `countRevalue >= stop_criteria`. Esse bloco fica numa função só, `evaluate_and_register` ([evaluation.cpp](../src/moead/src/global_modules/evaluation/evaluation.cpp)), chamada pela população inicial e por todos os operadores.
+- **Quem avalia também registra**: chama `pareto->adicionarSol`, incrementa `countRevalue`, salva o snapshot a cada 50.000 avaliações até 300.000 e a cada 100.000 depois e o layout quando `countRevalue >= stop_criteria`. Esse bloco fica numa função só, `evaluate_and_register` ([evaluation.cpp](../src/moead/src/global_modules/evaluation/evaluation.cpp)), chamada pela população inicial e por todos os operadores.
 - **Como é gasto**:
   - 100 avaliações na população inicial;
   - por subproblema: 0, 2 ou 4 avaliações (crossover com prob. 0,5 gera 2 filhos; mutação com prob. 0,5 muta os 2) → em média **~200 avaliações por geração**, ou cerca de **5.000 gerações**.
