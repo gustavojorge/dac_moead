@@ -3,12 +3,20 @@
 
 using namespace std;
 
+static long long window_size = 0;
+static long long window_accepted = 0;
+
 bool register_evaluation(Solution &solution){
 
   Solution * sol = new Solution(solution);
   bool accepted = pareto->adicionarSol(sol);
 
   delete sol;
+
+  window_size++;
+  if(accepted){
+    window_accepted++;
+  }
 
   countRevalue++;
 
@@ -30,4 +38,17 @@ bool evaluate_and_register(Solution &solution){
   calculate_power(solution);
 
   return register_evaluation(solution);
+}
+
+void reset_evaluation_window(){
+  window_size = 0;
+  window_accepted = 0;
+}
+
+long long evaluation_window_size(){
+  return window_size;
+}
+
+long long evaluation_window_accepted(){
+  return window_accepted;
 }

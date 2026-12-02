@@ -116,6 +116,7 @@ Em `dataset/moead/<inst>/<run>/`:
 |---|---|
 | `log.txt` | Escrito pelo `moead.sh`: instância, run, nº de subproblemas, vizinhos, turbinas fixas e móveis, vento, ângulo, crossover, mutação e tempo (`time`) |
 | `infoRun.txt` | Por geração: avaliações acumuladas e tamanho do arquivo Pareto |
+| `decisions.csv` | Uma linha por decisão do controlador (a cada 2.000 avaliações) e uma final: número da decisão, avaliações, HV do arquivo (limites da D5), recompensa (ΔHV desde a decisão anterior), contador de estagnação, as 5 features do estado (D22) e o par escolhido para a janela seguinte (`-` na linha final) |
 | `<inst>_moead_<N>.txt` | Arquivo Pareto a cada 100.000 avaliações (`N = 100000, …, 1000000`). Cada linha: `custo potência` (custo em valor absoluto) |
 | `<inst>_moead_layout.txt` | Gerado na avaliação 1.000.000: coordenadas `x y` das turbinas móveis de cada solução do arquivo, com uma linha em branco entre soluções |
 

@@ -41,6 +41,7 @@ SRC_FILES = \
     $(SRC_DIR)/metaheuristics/moead/modules/get_best_z_point.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/tchebycheff.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/controller.cpp \
+    $(SRC_DIR)/metaheuristics/moead/modules/search_state.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/updateEP.cpp \
     $(SRC_DIR)/metaheuristics/moead/moead.cpp \
     ${SRC_DIR}/metaheuristics/nsga2/modules/binary_tournament.cpp \

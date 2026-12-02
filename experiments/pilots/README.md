@@ -38,6 +38,12 @@ python3 d22_state_features.py --out /tmp/piloto_d22
 
 Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--budget` (orçamento menor, só para verificar os scripts; os snapshots são gravados a cada 100 mil avaliações) e `--analyze-only` (refaz só a análise sobre uma pasta já rodada).
 
+## Verificações
+
+| Script | O que confere |
+|---|---|
+| [check_search_state.py](check_search_state.py) | Fase 2 do roadmap: grava o arquivo Pareto em cada decisão e recalcula em Python o HV, a recompensa, o contador de estagnação e as features 1 a 4 do `decisions.csv`; a taxa de entrada (feature 5) é conferida pela compatibilidade com o tamanho da janela. Padrão: A e 240, `onepoint` + `random` e `blockswap` + `worst`, controladores `fixed` e `random`, 200 mil avaliações |
+
 ## Diferenças em relação aos testes originais
 
 - **Código atual.** Os testes da D1, D3, D4, D5 e D16 rodaram antes da regra do filho idêntico (D17). Com o código atual, o `onepoint` deixa de gastar avaliações com cópias de um pai, e os números podem mudar um pouco. Para repetir as condições originais, use um checkout anterior ao commit `1ccbc504c`.
