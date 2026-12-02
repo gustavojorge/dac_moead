@@ -14,6 +14,7 @@ extern std::string root_folder;
 extern int stop_criteria;
 extern std::string crossover_type;
 extern std::string mutation_type;
+extern unsigned int seed;
 
 std::vector<Solution> create_initial_population(int size_population);
 

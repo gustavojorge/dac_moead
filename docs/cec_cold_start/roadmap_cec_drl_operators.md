@@ -164,7 +164,7 @@ O efeito do cold-start está nas primeiras centenas de milhares de avaliações:
 |---|---|---|---|
 | **0. Correções** | Regra do filho idêntico (problema 10) | Mesmo custo por decisão em todos os pares | ✅ D17 |
 | | Cenários de vento dos lotes (problema 1) | Lotes usam `wind_scenarios.txt` | ✅ D20 |
-| | Semente como argumento, alimentando todos os geradores e registrada no `log.txt` (problema 3) | Duas execuções com a mesma semente geram o mesmo arquivo Pareto | ⏳ |
+| | Semente como argumento, alimentando todos os geradores e registrada no `log.txt` (problema 3) | Duas execuções com a mesma semente geram o mesmo arquivo Pareto | ✅ |
 | | Critério de parada checado por decisão, e não só no início da geração (problema 6) | Todas as configurações terminam com o mesmo número de avaliações | ⏳ |
 | | Guarda na mutação `random` para zona sem fundação livre (problema 4) | A mutação nunca trava | ⏳ |
 | **1. Interface dos operadores** | Um único `evaluate_and_register(Solution&)` no lugar dos 7 blocos de contagem duplicados; os 6 pares sob uma assinatura comum (a `worst` recebe o λ por um adaptador); `moead.cpp` escolhe o par por um controlador | O controlador estático reproduz a configuração 1 com a mesma semente | ⏳ |

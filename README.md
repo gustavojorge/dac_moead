@@ -31,6 +31,7 @@ cd scripts
 | `<ângulo> <vento>` | Graus e m/s (padrão 30 e 10) |
 | `<crossover>` | `onepoint` (padrão), `blockswap`, `blockcopy` |
 | `<mutação>` | `random` (padrão), `worst`, `movement` |
+| `<semente>` | Inteiro; padrão: o relógio. Vai para o `log.txt` |
 
 O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `dataset/moead/<inst>/<run>/`. O orçamento é de 1.000.000 avaliações (~4 min na instância A).
 
@@ -81,4 +82,4 @@ O resultado é o arquivo Pareto global, salvo a cada 100.000 avaliações em `da
 
 ## Antes da fase DRL
 
-Dois problemas abertos bloqueiam o estudo de ablação: **Tchebycheff sem normalização** e **sementes não reprodutíveis**. A regra dos filhos idênticos ao pai já foi uniformizada (problema 10). Os detalhes e a ordem de correção estão em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md) e na fase 0 do [roadmap](docs/cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico).
+Os problemas que bloqueavam o estudo de ablação já foram tratados: regra única para filhos idênticos ao pai (problema 10), cenários de vento do CEC 2026 (problema 1) e semente como argumento (problema 3). Para a normalização do Tchebycheff (problema 2), a proposta é manter o MOEA/D como está e normalizar só no agente (D5). Os detalhes e a ordem de correção estão em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md) e na fase 0 do [roadmap](docs/cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico).

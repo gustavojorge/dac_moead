@@ -12,7 +12,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 |---|---|---|---|---|
 | 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ✅ Corrigido nos lotes (D20 de [decisoes.md](cec_cold_start/decisoes.md)) |
 | 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
-| 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ❌ Aberto |
+| 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ✅ Corrigido |
 | 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | 🟡 | ❌ Aberto |
 | 5 | Interpolação da curva da turbina fixa usa `power` | Menor | ⚪ | ❌ Aberto |
 | 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | 🟡 | ❌ Aberto |
@@ -43,6 +43,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 **3. Sementes não reprodutíveis** (`srand(time(nullptr))`, `random_device`): não dá para repetir uma execução específica.
 *DRL:* sem semente, não há execuções pareadas entre as configurações nem como depurar a política. A semente precisa virar argumento, alimentar todos os geradores (inclusive os do agente) e ir para o `log.txt`.
+*Correção:* a semente é o argumento 7 do executável (global `seed` em `main.cpp`) e alimenta o `srand` de `instance_info.cpp` e o `mt19937` de `moead.cpp`; sem o argumento, usa o relógio. A semente usada vai sempre para o `log.txt` (`Seed`), e o `moead.sh` passa semente = número da execução. Verificado: duas execuções com a semente 7 (A, `onepoint` + `worst`, 100 mil avaliações) geraram arquivos Pareto idênticos, e a semente 8 gerou outro. Os geradores do agente, quando existirem, também precisam partir dela.
 
 **10. Regra do filho idêntico diferente entre operadores.** O `onepoint` avalia e conta o filho que sai igual a um pai; o Block Swap e o BlockCopy devolvem a base sem avaliar. Nas medições de [discussao_reuniao.md](discussao_reuniao.md), 24–36% (A) dos filhos do `onepoint` e 46–48% dos do `blockswap` saíram iguais a um pai.
 *DRL:* com regras diferentes, cada ação tem um custo diferente em avaliações, e o agente aprende a preferir as ações que não gastam orçamento. A regra precisa ser única antes da ablação (a proposta da reunião é não contar nos dois).

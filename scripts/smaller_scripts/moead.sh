@@ -2,6 +2,8 @@
 
 instance="${1:-A}" 
 run="${2:-1}"
+crossover="${3:-onepoint}"
+mutation="${4:-random}"
 
 echo "Executing moead with: Instance=$instance, Run=$run"
 
@@ -28,7 +30,7 @@ mkdir -p "$log_dir"
     echo "Metaheuristic: MOEA/D"
     echo "Execution started at: $(date)"
 
-    { time ./exe/moead "$instance" "$path" "$angle" "$wind"; } 2>&1
+    { time ./exe/moead "$instance" "$path" "$angle" "$wind" "$crossover" "$mutation" "$run"; } 2>&1
 
     echo "Execution ended at: $(date)"
     echo "================================================================="

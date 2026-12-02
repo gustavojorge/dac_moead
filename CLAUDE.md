@@ -13,7 +13,7 @@ MOEA/D em C++17 para o WFLOP biobjetivo: posicionar turbinas eólicas offshore e
 make -C src/moead rebuild                      # só compila (gera src/moead/moead)
 
 cd scripts
-./exe/moead <inst> <saida/> [<angulo> <vento> [<onepoint|blockswap|blockcopy> [<random|worst|movement>]]] # padrão: 30°, 10 m/s, onepoint, random
+./exe/moead <inst> <saida/> [<angulo> <vento> [<onepoint|blockswap|blockcopy> [<random|worst|movement> [<semente>]]]]] # padrão: 30°, 10 m/s, onepoint, random, semente do relógio
 ./batch.sh                                     # 52 processos nohup, 20 runs por instância
 ```
 
@@ -56,7 +56,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 
 - Vento: o sorteio da rosa dos ventos está comentado em `instance_info.cpp`, e o executável sem os argumentos 3 e 4 usa 10 m/s e 30°. Nos lotes, o `moead.sh` lê o cenário de cada (instância, run) em `scripts/wind_scenarios.txt`, extraído dos logs do MOEA/D do artigo do CEC 2026. Os resultados de referência em `dataset/reference/moead/` (A, 172, 240, 456) usaram vento sorteado.
 - Tchebycheff sem normalização (custo ~10⁷ vs potência ~10⁶).
-- Sementes não reprodutíveis (`srand(time(nullptr))`, `random_device`).
+- Semente: `argv[7]` (global `seed` em `main.cpp`) alimenta o `srand` de `instance_info.cpp` e o `mt19937` de `moead.cpp`; sem argumento, usa o relógio. Ela vai para o `log.txt`, e o `moead.sh` usa semente = número da execução. Todo gerador novo (inclusive os do agente) precisa partir dela.
 
 A lista completa está em [docs/problemas_conhecidos.md](docs/problemas_conhecidos.md).
 

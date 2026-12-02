@@ -30,8 +30,7 @@ using namespace std;
 void moead(vector<Solution>& population){
 
   //Initializing the random number generator 
-  random_device rd;
-  mt19937 gen(rd());
+  mt19937 gen(seed);
 
   //MOAED parameters 
   int size_population = population.size();

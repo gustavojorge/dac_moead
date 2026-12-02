@@ -39,5 +39,5 @@ Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--b
 ## Diferenças em relação aos testes originais
 
 - **Código atual.** Os testes da D1, D3, D4, D5 e D16 rodaram antes da regra do filho idêntico (D17). Com o código atual, o `onepoint` deixa de gastar avaliações com cópias de um pai, e os números podem mudar um pouco. Para repetir as condições originais, use um checkout anterior ao commit `1ccbc504c`.
-- **Aleatoriedade.** As sementes não são reprodutíveis (problema 3 de [problemas_conhecidos.md](../../docs/problemas_conhecidos.md)): os números variam entre rodadas, e as conclusões das decisões se apoiam nos padrões, não nos valores exatos.
+- **Aleatoriedade.** Os pilotos originais rodaram antes da semente como argumento (problema 3 de [problemas_conhecidos.md](../../docs/problemas_conhecidos.md)), e os scripts não fixam semente: cada execução usa o relógio, e os números variam entre rodadas. As conclusões das decisões se apoiam nos padrões, não nos valores exatos.
 - **HV.** As tabelas usam a normalização indicada em cada decisão: extremos das frentes observadas com ponto de referência 1,1 (D1, D3, D16, D18), ou os limites da instância da D5 com ponto de referência 1 (recalibração da D4).

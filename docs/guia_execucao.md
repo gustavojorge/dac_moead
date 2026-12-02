@@ -64,7 +64,7 @@ O que esses dados representam está em [wflop.md](wflop.md#1-zonas-e-fundações
 
 ```bash
 cd scripts
-./exe/moead <instância> <pasta_saida/> [<ângulo> <vento> [<crossover> [<mutação>]]]
+./exe/moead <instância> <pasta_saida/> [<ângulo> <vento> [<crossover> [<mutação> [<semente>]]]]
 ```
 
 | Arg | Exemplo | Descrição |
@@ -75,6 +75,7 @@ cd scripts
 | `vento` | `13` | Velocidade do vento em m/s. Padrão: **10** |
 | `crossover` | `blockswap` | `onepoint` (padrão), `blockswap` ou `blockcopy`. Só é lido se `ângulo` e `vento` forem passados; outro valor encerra com erro |
 | `mutação` | `worst` | `random` (padrão), `worst` ou `movement`. Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
+| `semente` | `7` | Inteiro não negativo que alimenta todos os geradores aleatórios (`rand()` e o `mt19937` do MOEA/D). Só é lido se os cinco argumentos anteriores forem passados. Padrão: o relógio (`time(nullptr)`). A semente usada vai sempre para o `log.txt` |
 
 Exemplos com o cenário de vento padrão:
 
@@ -84,7 +85,7 @@ Exemplos com o cenário de vento padrão:
 ./exe/moead A ../dataset/moead/A/1/ 30 10 onepoint movement    # Movement Mutation
 ```
 
-Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). Nos lotes, o `moead.sh` passa o ângulo e o vento de cada (instância, run) lidos de [wind_scenarios.txt](../scripts/wind_scenarios.txt), os mesmos cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)), e não passa crossover nem mutação: os lotes rodam com `onepoint` e `random`.
+Os operadores estão descritos em [operadores_geneticos.md](operadores_geneticos/operadores_geneticos.md). Nos lotes, o `moead.sh` passa o ângulo e o vento de cada (instância, run) lidos de [wind_scenarios.txt](../scripts/wind_scenarios.txt), os mesmos cenários do artigo do CEC 2026 (D20 de [decisoes.md](cec_cold_start/decisoes.md)), com a semente igual ao número da execução (run *r* → semente *r*). O crossover e a mutação são os argumentos 3 e 4 do `moead.sh` (padrão `onepoint` e `random`).
 
 ---
 
@@ -127,10 +128,10 @@ Em `dataset/moead/<inst>/<run>/`:
 |---|---|---|
 | Vento e ângulo | Nos lotes, de `scripts/wind_scenarios.txt` por (instância, run); fora deles, padrão 10 m/s e 30° ou argumentos 3 e 4 | `log.txt` (`Wind`, `Angle`) |
 | Operadores | Argumentos 5 e 6 | `log.txt` (`Crossover`, `Mutation`) |
-| Semente | `srand(time(nullptr))` em `instance_info.cpp` e `random_device` em `moead.cpp` | **Não é registrada** |
+| Semente | Argumento 7; nos lotes, igual ao número da execução; sem argumento, o relógio | `log.txt` (`Seed`) |
 | Tempo de execução | `time` do `moead.sh` | `log.txt` (~4 min por execução na instância A) |
 
-Sem a semente, uma execução não pode ser repetida (problema 3 de [problemas_conhecidos.md](problemas_conhecidos.md)). Para o estudo de ablação, a semente precisa virar argumento e ir para o `log.txt` ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico)).
+Com a mesma semente, os mesmos argumentos e o mesmo vento, uma execução se repete exatamente (o arquivo Pareto sai idêntico). Nos lotes, a execução *r* usa a semente *r* em todas as configurações, então começa da mesma população inicial (problema 3 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
 

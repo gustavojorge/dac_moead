@@ -13,6 +13,7 @@ using namespace std;
 vector<vector<Foundation>> foundations(3);
 vector<Turbine> fixd;
 extern string folder_name_adaptative_walk;
+extern unsigned int seed;
 extern string folder_name_random_walk;
 
 int num_zones;
@@ -44,10 +45,10 @@ extern float percent_neighbors;
 void get_instance_info(int argc, char* argv[]){
     cout << fixed << setprecision(12);
 
-    default_random_engine re{(unsigned)time(nullptr)};
+    default_random_engine re{seed};
     uniform_real_distribution<double> dist(0.0, 1.0);
 
-    srand(time(nullptr));
+    srand(seed);
     
     string instance = "A";
     string pathFolders = "..";
