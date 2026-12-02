@@ -13,9 +13,9 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 | 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ✅ Corrigido nos lotes (D20 de [decisoes.md](cec_cold_start/decisoes.md)) |
 | 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
 | 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ✅ Corrigido |
-| 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | 🟡 | ❌ Aberto |
+| 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | ⚪ | ❌ Aberto (não ocorre nas 516 instâncias) |
 | 5 | Interpolação da curva da turbina fixa usa `power` | Menor | ⚪ | ❌ Aberto |
-| 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | 🟡 | ❌ Aberto |
+| 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | ⚪ | ❌ Aberto (resolver na fase 1 do roadmap) |
 | 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
 | 8 | `cout << argc` no topo do `log.txt` | Menor | ⚪ | ❌ Aberto |
 | 9 | `__pycache__/*.pyc` versionado | Menor | ⚪ | ❌ Aberto |
@@ -51,11 +51,11 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 ### Menores
 
-**4.** A mutação `random` entra em laço infinito se uma zona não tiver posição livre (todas as fundações ocupadas). A `worst` e a `movement` deixam a solução como está nesse caso. *DRL:* uma política pode escolher `random` em qualquer estado, então o operador não pode travar. Nas instâncias atuais a zona nunca fica cheia (0,5% a 2% das fundações são ocupadas), mas a guarda é barata.
+**4.** A mutação `random` sorteia duas fundações da zona até achar uma ocupada e uma livre, e entra em laço infinito se a zona não tiver fundação livre ou não tiver turbina. A `worst` e a `movement` deixam a solução como está nesse caso. *Verificação:* nenhuma das 516 instâncias do MO_WFLOP-archive (incluindo as 299 do experimento, D19) tem zona cheia ou sem turbinas; a zona com menos folga tem 457 fundações livres, e as turbinas ocupam de 0,5% a 2% das fundações. O código fica como está. A guarda só seria necessária para uma instância nova com zona cheia ou vazia, e aí seria preciso decidir também se a mutação que não altera a solução conta como avaliação (como na D17 para os crossovers).
 
 **5.** Na leitura da curva da turbina fixa, a interpolação usa `power` (da turbina móvel, ainda 0) em vez do valor anterior. Só afeta ventos que não estão exatamente na tabela.
 
-**6.** O orçamento pode ser ultrapassado em até ~400 avaliações (critério checado só no início da geração). *DRL:* o excesso depende das ações escolhidas na última geração, então as configurações podem terminar com orçamentos diferentes. Checar o critério por subproblema resolve.
+**6.** O orçamento pode ser ultrapassado em até ~400 avaliações (critério checado só no início da geração). O resultado salvo não é afetado: o arquivo `<inst>_moead_1000000.txt` e o layout são gravados no instante em que o contador chega a exatamente 1.000.000, dentro do operador que fez a avaliação, e as avaliações extras ficam fora deles. O excesso só gasta CPU (no máximo ~0,04% do orçamento). *DRL:* a última decisão da execução pode ter uma janela menor que 2.000 avaliações (uma em ~500). Checar o critério por decisão resolve, e a mudança entra na fase 1 do [roadmap](cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico), quando o laço do MOEA/D for reorganizado para o agente.
 
 **7.** Código morto: `tch_vector` e `updateEP` são calculados ou declarados, mas não usados; `nsga2.cpp` é compilado, mas não chamado.
 

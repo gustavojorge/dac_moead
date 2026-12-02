@@ -138,7 +138,7 @@ Implementação: `calculate_interference` em [generate_rSolution.cpp](../src/moe
 - **Como é gasto**:
   - 100 avaliações na população inicial;
   - por subproblema: 0, 2 ou 4 avaliações (crossover com prob. 0,5 gera 2 filhos; mutação com prob. 0,5 muta os 2) → em média **~200 avaliações por geração**, ou cerca de **5.000 gerações**.
-- **Parada**: o critério só é verificado no início de cada geração, então o orçamento pode ser ultrapassado em até ~400 avaliações (problema 6 de [problemas_conhecidos.md](problemas_conhecidos.md)).
+- **Parada**: o critério só é verificado no início de cada geração, então a execução pode passar até ~400 avaliações do orçamento. O arquivo final é gravado exatamente na avaliação 1.000.000, então o resultado salvo não é afetado (problema 6 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
 

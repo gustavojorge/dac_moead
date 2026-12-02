@@ -165,9 +165,8 @@ O efeito do cold-start está nas primeiras centenas de milhares de avaliações:
 | **0. Correções** | Regra do filho idêntico (problema 10) | Mesmo custo por decisão em todos os pares | ✅ D17 |
 | | Cenários de vento dos lotes (problema 1) | Lotes usam `wind_scenarios.txt` | ✅ D20 |
 | | Semente como argumento, alimentando todos os geradores e registrada no `log.txt` (problema 3) | Duas execuções com a mesma semente geram o mesmo arquivo Pareto | ✅ |
-| | Critério de parada checado por decisão, e não só no início da geração (problema 6) | Todas as configurações terminam com o mesmo número de avaliações | ⏳ |
-| | Guarda na mutação `random` para zona sem fundação livre (problema 4) | A mutação nunca trava | ⏳ |
-| **1. Interface dos operadores** | Um único `evaluate_and_register(Solution&)` no lugar dos 7 blocos de contagem duplicados; os 6 pares sob uma assinatura comum (a `worst` recebe o λ por um adaptador); `moead.cpp` escolhe o par por um controlador | O controlador estático reproduz a configuração 1 com a mesma semente | ⏳ |
+| | Guarda na mutação `random` para zona sem fundação livre (problema 4) | Nenhuma zona cheia ou vazia nas 516 instâncias: o caso não ocorre, e o código fica como está | ✅ Verificado |
+| **1. Interface dos operadores** | Critério de parada checado por decisão, e não só no início da geração (problema 6: não afeta o resultado salvo, que já é gravado na avaliação 1.000.000); um único `evaluate_and_register(Solution&)` no lugar dos 7 blocos de contagem duplicados; os 6 pares sob uma assinatura comum (a `worst` recebe o λ por um adaptador); `moead.cpp` escolhe o par por um controlador | O controlador estático reproduz a configuração 1 com a mesma semente | ⏳ |
 | **2. Estado e recompensa** | Módulo C++ com os limites da D5, o HV 2D do arquivo, as 5 features da D4 e a recompensa da D2, calculados a cada 2.000 avaliações; log de $(s, a, r)$ | Valores conferidos contra um script Python que lê o log | ⏳ |
 | **3. Snapshots densos** | Arquivo Pareto a cada 10.000 avaliações até 300.000 | Curvas de HV do início da busca | ⏳ |
 | **4. Agentes** | Canal C++ ↔ Python (seção 5.1), Double DQN, agente tabular, seletor β(t) e as configurações 2 e 3 | As configurações 2 e 3 rodam na A dentro de 2× o tempo da configuração 1 | ⏳ |
