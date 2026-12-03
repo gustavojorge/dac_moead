@@ -169,7 +169,7 @@ O efeito do cold-start está nos primeiros 30% do orçamento. A **curva de HV** 
 | **1. Interface dos operadores** | Orçamento conferido antes de cada subproblema (problema 6); `evaluate_and_register` ([evaluation.cpp](../../src/moead/src/global_modules/evaluation/evaluation.cpp)) no lugar dos 7 blocos de contagem duplicados; tabela dos 3 crossovers e 3 mutações com assinatura comum ([operators.cpp](../../src/moead/src/global_modules/genetic_operators/operators.cpp), a `worst` recebe o λ e as outras o ignoram); `moead.cpp` pede o par a um controlador a cada 2.000 avaliações ([controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp): `fixed` e `random`, `argv[8]`) | Com o controlador `fixed` e a mesma semente, o código novo gera arquivos idênticos aos do anterior: snapshots de 100 e 200 mil avaliações, layout e `infoRun.txt`, em 6 combinações de instância (A, 240), par e semente | ✅ |
 | **2. Estado e recompensa** | Módulo [search_state.cpp](../../src/moead/src/metaheuristics/moead/modules/search_state.cpp): limites da D5, HV 2D do arquivo, recompensa (D2) e as 5 features da D22, calculados a cada decisão; contadores da janela em `evaluation.cpp` para a taxa de entrada; log `decisions.csv` com estado, recompensa e par de cada decisão | [check_search_state.py](../../experiments/pilots/check_search_state.py) recalcula tudo em Python a partir do arquivo gravado em cada decisão: as 785 decisões de 8 execuções (A e 240, 2 pares, controladores `fixed` e `random`) conferem, com diferença máxima de 5 × 10⁻¹³. Com o controlador `fixed` e a mesma semente, os snapshots, o layout e o `infoRun.txt` continuam idênticos aos da fase 1 | ✅ |
 | **3. Snapshots densos** | Arquivo Pareto a cada 50.000 avaliações até 300.000 e a cada 100.000 depois ([evaluation.cpp](../../src/moead/src/global_modules/evaluation/evaluation.cpp)); a curva de HV vem do `decisions.csv` (a cada 2.000 avaliações) | Snapshots de 50 e 150 mil gravados; os de 100 e 200 mil, o layout e o `infoRun.txt` idênticos aos da fase 2 com a mesma semente | ✅ |
-| **4. Agentes** | Canal C++ ↔ Python (seção 5.1), Double DQN, agente tabular, seletor β(t) e as configurações 2 e 3 | As configurações 2 e 3 rodam na A dentro de 2× o tempo da configuração 1 | ⏳ |
+| **4. Agentes** | [agent.py](../../src/agent/agent.py) (PyTorch): Double DQN (D7, D15), agente tabular (D9–D13, D22), buffer compartilhado e β(t) (D14); controladores `dqn` (configuração 2) e `dual` (configuração 3) em [controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp), com pipe, tempo limite e coluna `decided_by` no `decisions.csv` | [check_agent.py](../../experiments/pilots/check_agent.py), em A e 240 com 200 mil avaliações: a mesma semente repete o `decisions.csv`; quem decide em cada fase e a ordem da tabela inicial seguem as D8, D13 e D14 em todas as decisões; tempo de 1,05 a 1,16× o da configuração 1. Falhas do agente (script ausente, queda no meio, controlador inválido) encerram com erro | ✅ |
 | **5. Piloto nas instâncias de desenvolvimento** | Execuções das 3 configurações em A e 240, com vento variável | Medidos: ε da estagnação com vento variável (D4, D20), faixa dos valores Q com a escala × 100 (D7), sobrecarga do agente (D19) | ⏳ |
 | **6. Lote e análise** | Lotes no supercomputador; scripts de HV, IGD, Spacing, curvas, testes e frequência das ações | Tabelas e figuras do artigo geradas a partir de `dataset/` | ⏳ |
 
@@ -183,11 +183,12 @@ Com uma decisão a cada 2.000 avaliações (D3), há só **~500 chamadas por exe
 | **IPC por decisão** (pipe com Python + PyTorch) | Sim | **Recomendada**: simples e com sobrecarga desprezível |
 | libtorch embutida | Sim | Desnecessária com ~500 chamadas por execução |
 
-Protocolo mínimo, uma linha por mensagem:
+Protocolo implementado, uma linha de texto por mensagem:
 
 ```
-C++ → agente:  {"decision": t, "evals": e, "state": [s1, s2, s3, s4, s5], "reward": r, "done": false}
-agente → C++:  {"action": a}
+C++ → agente:  decide <avaliações> <recompensa> <f1> <f2> <f3> <f4> <f5>
+agente → C++:  <ação 0–5> <tabular | dqn | explore | random>
+C++ → agente:  end <avaliações> <recompensa> <f1> <f2> <f3> <f4> <f5>     (última transição; o agente encerra)
 ```
 
 O agente tabular e a DQN ficam no lado Python, junto com o buffer e o seletor β(t).

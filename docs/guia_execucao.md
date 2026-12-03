@@ -76,7 +76,7 @@ cd scripts
 | `crossover` | `blockswap` | `onepoint` (padrão), `blockswap` ou `blockcopy`. Só é lido se `ângulo` e `vento` forem passados; outro valor encerra com erro |
 | `mutação` | `worst` | `random` (padrão), `worst` ou `movement`. Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
 | `semente` | `7` | Inteiro não negativo que alimenta todos os geradores aleatórios (`rand()` e o `mt19937` do MOEA/D). Só é lido se os cinco argumentos anteriores forem passados. Padrão: o relógio (`time(nullptr)`). A semente usada vai sempre para o `log.txt` |
-| `controlador` | `random` | Quem escolhe o par (crossover, mutação) a cada 2.000 avaliações: `fixed` (padrão; o crossover e a mutação acima, a execução inteira) ou `random` (sorteio uniforme entre os 6 pares dos experimentos, sem o BlockCopy). Só é lido se os seis argumentos anteriores forem passados; outro valor encerra com erro |
+| `controlador` | `dual` | Quem escolhe o par (crossover, mutação) a cada 2.000 avaliações: `fixed` (padrão; o crossover e a mutação acima, a execução inteira; configuração 1), `random` (sorteio uniforme entre os 6 pares dos experimentos), `dqn` (configuração 2: sorteio até 30% do orçamento, depois Double DQN) ou `dual` (configuração 3: agente tabular passando o comando à Double DQN até 30% do orçamento). `dqn` e `dual` abrem o agente em Python ([seção 6.1](#61-agente-em-python)). Só é lido se os seis argumentos anteriores forem passados; outro valor encerra com erro |
 
 Exemplos com o cenário de vento padrão:
 
@@ -136,6 +136,16 @@ Em `dataset/moead/<inst>/<run>/`:
 Com a mesma semente, os mesmos argumentos e o mesmo vento, uma execução se repete exatamente (o arquivo Pareto sai idêntico). Nos lotes, a execução *r* usa a semente *r* em todas as configurações, então começa da mesma população inicial (problema 3 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
+
+### 6.1 Agente em Python
+
+Os controladores `dqn` e `dual` abrem [src/agent/agent.py](../src/agent/agent.py) como um processo filho e conversam com ele por pipe (entrada e saída padrão), uma linha por decisão. O agente guarda a Double DQN, o agente tabular, o buffer e a transição β(t) (D7 a D16 e D22 de [decisoes.md](cec_cold_start/decisoes.md)).
+
+- **Requisitos:** Python 3 com PyTorch e numpy ([requirements.txt](../src/agent/requirements.txt)). A versão para CPU basta: `python3 -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu`.
+- **Variáveis de ambiente:** `DAC_PYTHON` (interpretador; padrão `python3`) e `DAC_AGENT_SCRIPT` (caminho do `agent.py`; padrão `../src/agent/agent.py`, que funciona rodando de `scripts/`).
+- **Semente:** o agente recebe a semente da execução e a usa no numpy (`seed + 2`) e no PyTorch (`seed + 3`); com a mesma semente, o `decisions.csv` e as frentes se repetem.
+- **Falhas:** se o agente não responder em 120 s, cair ou não puder ser aberto, a execução encerra com `ERROR: Agent controller: ...`.
+- **Coluna `decided_by` do `decisions.csv`:** `fixed`, `random`, `tabular`, `dqn` ou `explore` (escolha ao acaso pelo ε).
 
 ## 7. Comandos do supercomputador
 

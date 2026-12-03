@@ -49,8 +49,8 @@ int main(int argc, char* argv[]){
         controller_type = argv[8];
     }
 
-    if(controller_type != "fixed" && controller_type != "random"){
-        cerr << "ERROR: Invalid controller: " << controller_type << " (use fixed or random)" << endl;
+    if(!controller_is_valid(controller_type)){
+        cerr << "ERROR: Invalid controller: " << controller_type << " (use fixed, random, dqn or dual)" << endl;
         return 1;
     }
 

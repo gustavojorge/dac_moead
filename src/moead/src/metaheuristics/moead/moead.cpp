@@ -32,12 +32,12 @@
 
 using namespace std;
 
-static void log_decision(ofstream &decisions, int decision, const SearchState &state, const string &crossover_name, const string &mutation_name){
+static void log_decision(ofstream &decisions, int decision, const SearchState &state, const string &crossover_name, const string &mutation_name, const string &source){
   decisions << decision << "," << countRevalue << "," << state.hypervolume << "," << state.reward << "," << state.stagnation;
   for(double feature : state.features){
     decisions << "," << feature;
   }
-  decisions << "," << crossover_name << "," << mutation_name << "\n";
+  decisions << "," << crossover_name << "," << mutation_name << "," << source << "\n";
 }
 
 void moead(vector<Solution>& population){
@@ -83,14 +83,15 @@ void moead(vector<Solution>& population){
   for(const string &name : STATE_FEATURE_NAMES){
     decisions << "," << name;
   }
-  decisions << ",crossover,mutation\n";
+  decisions << ",crossover,mutation,decided_by\n";
 
   controller_init();
   search_state_init();
   int decision = 0;
   SearchState state = search_state_measure(true);
-  pair<int, int> action = controller_decide();
-  log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second]);
+  ControllerChoice choice = controller_decide(state);
+  pair<int, int> action = choice.pair;
+  log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
   int last_decision = countRevalue;
 
   while (countRevalue < stop_criteria) {
@@ -98,8 +99,9 @@ void moead(vector<Solution>& population){
     if (countRevalue - last_decision >= DECISION_INTERVAL) {
       decision++;
       state = search_state_measure(false);
-      action = controller_decide();
-      log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second]);
+      choice = controller_decide(state);
+      action = choice.pair;
+      log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
       last_decision = countRevalue;
     }
 
@@ -178,7 +180,8 @@ void moead(vector<Solution>& population){
 
   decision++;
   state = search_state_measure(false);
-  log_decision(decisions, decision, state, "-", "-");
+  log_decision(decisions, decision, state, "-", "-", "-");
   decisions.close();
+  controller_finish(state);
 
 }

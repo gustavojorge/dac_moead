@@ -32,7 +32,7 @@ cd scripts
 | `<crossover>` | `onepoint` (padrão), `blockswap`, `blockcopy` |
 | `<mutação>` | `random` (padrão), `worst`, `movement` |
 | `<semente>` | Inteiro; padrão: o relógio. Vai para o `log.txt` |
-| `<controlador>` | `fixed` (padrão) ou `random` (sorteia um dos 6 pares a cada 2.000 avaliações) |
+| `<controlador>` | `fixed` (padrão), `random` (sorteia um dos 6 pares a cada 2.000 avaliações), `dqn` (início aleatório + Double DQN) ou `dual` (Dual-Agent); os dois últimos precisam de Python com PyTorch ([guia_execucao.md](docs/guia_execucao.md#61-agente-em-python)) |
 
 O resultado é o arquivo Pareto global, salvo a cada 50.000 avaliações até 300.000 e a cada 100.000 depois, em `dataset/moead/<inst>/<run>/`, junto com o `decisions.csv` (estado, recompensa e par de cada decisão). O orçamento é de 1.000.000 avaliações (~4 min na instância A).
 

@@ -42,6 +42,7 @@ Opções comuns: `--instances`, `--runs`, `--workers`, `--angle`, `--wind`, `--b
 
 | Script | O que confere |
 |---|---|
+| [check_agent.py](check_agent.py) | Fase 4: roda os controladores `fixed`, `dqn` e `dual` duas vezes com a mesma semente e confere que o `decisions.csv` se repete, que cada fase é decidida por quem as D8, D13 e D14 mandam (sorteio até 30% na `dqn`; tabular até o início do treino e DQN depois de 30% na `dual`; pares nunca usados primeiro no tabular) e o tempo em relação ao `fixed`. Padrão: A, 200 mil avaliações; precisa de PyTorch |
 | [check_search_state.py](check_search_state.py) | Fase 2 do roadmap: grava o arquivo Pareto em cada decisão e recalcula em Python o HV, a recompensa, o contador de estagnação e as features 1 a 4 do `decisions.csv`; a taxa de entrada (feature 5) é conferida pela compatibilidade com o tamanho da janela. Padrão: A e 240, `onepoint` + `random` e `blockswap` + `worst`, controladores `fixed` e `random`, 200 mil avaliações |
 
 ## Diferenças em relação aos testes originais
