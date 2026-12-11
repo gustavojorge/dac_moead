@@ -14,12 +14,13 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 | 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
 | 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ✅ Corrigido |
 | 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | ⚪ | ❌ Aberto (não ocorre nas 516 instâncias) |
-| 5 | Interpolação da curva da turbina fixa usa `power` | Menor | ⚪ | ❌ Aberto |
+| 5 | Leitura da curva da turbina: potência das fixas pela metade em 1, 2, 17, 19 e 21–24 m/s, e das móveis +5,7% em 6 m/s | Qualidade dos resultados | ⚪ | ❌ Aberto (afeta 16% dos cenários; igual em todas as configurações e no CEC) |
 | 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | ⚪ | ✅ Corrigido (fase 1) |
 | 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
 | 8 | `cout << argc` no topo do `log.txt` | Menor | ⚪ | ❌ Aberto |
 | 9 | `__pycache__/*.pyc` versionado | Menor | ⚪ | ❌ Aberto |
 | 10 | Filho idêntico ao pai é contado no `onepoint`, mas não no Block Swap e no BlockCopy | Qualidade dos resultados | 🔴 | ✅ Corrigido (D17 de [decisoes.md](cec_cold_start/decisoes.md)) |
+| 11 | Vento depois do wake sem limite nas turbinas fixas | Menor | ⚪ | ❌ Aberto (não verificado se ocorre) |
 | C1 | `makeall.sh` falhava (binário `nsga2`) e os `.sh` estavam sem permissão de execução | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
 | C2 | `scripts/logs/` não existia e nenhum lote rodava | Impediam os experimentos | — | ✅ Corrigido (`02a50f2fc`) |
 | C3 | Rodar o lote sobrescrevia os resultados de referência em `dataset/moead/` | Qualidade dos resultados | — | ✅ Corrigido (`de4bb2b85`) |
@@ -53,7 +54,12 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 **4.** A mutação `random` sorteia duas fundações da zona até achar uma ocupada e uma livre, e entra em laço infinito se a zona não tiver fundação livre ou não tiver turbina. A `worst` e a `movement` deixam a solução como está nesse caso. *Verificação:* nenhuma das 516 instâncias do MO_WFLOP-archive (incluindo as 299 do experimento, D19) tem zona cheia ou sem turbinas; a zona com menos folga tem 457 fundações livres, e as turbinas ocupam de 0,5% a 2% das fundações. O código fica como está. A guarda só seria necessária para uma instância nova com zona cheia ou vazia, e aí seria preciso decidir também se a mutação que não altera a solução conta como avaliação (como na D17 para os crossovers).
 
-**5.** Na leitura da curva da turbina fixa, a interpolação usa `power` (da turbina móvel, ainda 0) em vez do valor anterior. Só afeta ventos que não estão exatamente na tabela.
+**5.** A leitura das curvas em `instance_info.cpp` procura o vento na tabela com igualdade exata em `float` e, quando não acha, usa a média da linha anterior com a seguinte. Isso tem dois efeitos nos ventos dos cenários do CEC (D20):
+- **Turbinas fixas (`NREL-10-179.txt`):** a tabela não tem 1, 2, 17, 19 e 21 a 24 m/s. Nesses ventos, a média usa `power` (o coeficiente da turbina móvel, ainda 0) em vez da linha anterior, e o coeficiente fica **pela metade** (5,3 em vez de 10,6 acima de 11 m/s).
+- **Turbinas móveis (`NREL-15-240.txt`):** algumas velocidades da tabela não são exatas em `float` (6 m/s está como 5.999999663). Em 6 m/s, o coeficiente vira a média com a linha de 6,2 m/s, **5,7% acima** do valor da tabela. Em 12 e 21–24 m/s a diferença é menor que 0,01%, e em 1–3 m/s a potência é praticamente nula.
+
+Nas 299 instâncias × 20 execuções do experimento (D19), 484 cenários (8%) têm as fixas pela metade e 457 (8%) têm as móveis em 6 m/s.
+*DRL:* não interfere na ablação, porque todas as configurações leem a mesma curva, e os limites da D5 usam os mesmos coeficientes, então o HV continua consistente (conferido: o HV do C++ bate com o recalculado em Python até 4 × 10⁻⁶ em 180 execuções). O código é o mesmo do artigo do CEC 2026, então manter a leitura como está preserva a comparação com ele. *Correção, se for feita:* comparar a velocidade com tolerância, usar a linha anterior na média das fixas e interpolar linearmente. Muda os objetivos nesses cenários, então teria de entrar antes dos lotes do supercomputador.
 
 **6.** O orçamento pode ser ultrapassado em até ~400 avaliações (critério checado só no início da geração). O resultado salvo não é afetado: o arquivo `<inst>_moead_1000000.txt` e o layout são gravados no instante em que o contador chega a exatamente 1.000.000, dentro do operador que fez a avaliação, e as avaliações extras ficam fora deles. O excesso só gasta CPU (no máximo ~0,04% do orçamento). *DRL:* a última decisão da execução pode ter uma janela menor que 2.000 avaliações (uma em ~500). Checar o critério por decisão resolve, e a mudança entra na fase 1 do [roadmap](cec_cold_start/roadmap_cec_drl_operators.md#5-roadmap-técnico), quando o laço do MOEA/D for reorganizado para o agente.
 *Correção:* o `moead.cpp` confere o orçamento também antes de cada subproblema, e a execução passa no máximo 4 avaliações do limite (um subproblema já iniciado termina).
@@ -63,6 +69,8 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 **8.** `instance_info.cpp` imprime `argc` (`cout << argc`) no início de todo `log.txt`.
 
 **9.** `src/instance_generation/__pycache__/*.pyc` está versionado.
+
+**11.** No `calculate_power`, o vento que chega a uma turbina móvel é `wind * (1 - min(sqrt(deficit), 1.0))`, mas o das fixas é `wind * (1 - sqrt(deficit))`, sem o limite. Se a soma quadrática dos déficits passar de 1, o vento da turbina fixa fica negativo e, como a potência é proporcional a v³, ela soma potência negativa à solução. Para isso, muitas esteiras precisam se sobrepor na mesma turbina fixa, então deve ser raro, mas não foi medido. *DRL:* não interfere na ablação, porque todas as configurações usam a mesma avaliação. *Correção sugerida:* aplicar o mesmo `min(…, 1.0)` das móveis. Isso muda os objetivos de algumas soluções, então deve entrar antes dos lotes do supercomputador ou ficar como está nos dois artigos.
 
 ---
 

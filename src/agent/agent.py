@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from collections import deque
 
@@ -19,6 +20,7 @@ EPSILON_START = 0.1
 WARMUP_FRACTION = 0.3
 ALPHA_FLOOR = 0.1
 STAGNATION_THRESHOLD = 20
+RANK_WINDOW = 20
 
 
 class QNetwork(nn.Module):
@@ -77,9 +79,10 @@ class DoubleDQN:
 
 
 class TabularAgent:
-    def __init__(self):
+    def __init__(self, order):
         self.q = np.zeros((9, ACTIONS))
         self.visits = np.zeros((9, ACTIONS), dtype=np.int64)
+        self.order = order
 
     @staticmethod
     def discretize(features):
@@ -89,7 +92,7 @@ class TabularAgent:
         return improvement * 3 + stagnation
 
     def act(self, state, epsilon, rng):
-        unvisited = [a for a in range(ACTIONS) if self.visits[state, a] == 0]
+        unvisited = [a for a in self.order if self.visits[state, a] == 0]
         if unvisited:
             return unvisited[0], "tabular"
         if rng.random() < epsilon:
@@ -109,11 +112,22 @@ def dqn_action(dqn, features, epsilon, rng):
     return dqn.best_action(features), "dqn"
 
 
+def rank_reward(value, window):
+    if not window:
+        return 0.0
+    lower = sum(x < value for x in window)
+    ties = sum(x == value for x in window)
+    return (lower + 0.5 * ties) / len(window) - 0.5
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["dqn", "dual"], required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--budget", type=int, required=True)
+    parser.add_argument("--reward", choices=["absolute", "rank"], default=os.environ.get("DAC_REWARD", "rank"))
+    parser.add_argument("--first-order", choices=["fixed", "shuffled"], default=os.environ.get("DAC_FIRST_ORDER", "shuffled"))
+    parser.add_argument("--warmup", type=float, default=float(os.environ.get("DAC_WARMUP", WARMUP_FRACTION)))
     args = parser.parse_args()
 
     torch.set_num_threads(1)
@@ -121,8 +135,12 @@ def main():
     rng = np.random.default_rng(args.seed + 2)
 
     dqn = DoubleDQN()
-    tabular = TabularAgent()
-    warmup_end = WARMUP_FRACTION * args.budget
+    order = list(range(ACTIONS))
+    if args.first_order == "shuffled":
+        order = [int(a) for a in np.random.default_rng(args.seed + 4).permutation(ACTIONS)]
+    tabular = TabularAgent(order)
+    recent = deque(maxlen=RANK_WINDOW)
+    warmup_end = args.warmup * args.budget
     training_start = None
     previous = None
 
@@ -131,12 +149,19 @@ def main():
         if not parts:
             continue
         kind, evaluations = parts[0], int(parts[1])
-        reward = float(parts[2]) * REWARD_SCALE
+        improvement = float(parts[2])
         features = np.array([float(x) for x in parts[3:3 + STATE_SIZE]])
         tabular_state = TabularAgent.discretize(features)
         done = kind == "end"
+        used_reward = float("nan")
 
         if previous is not None:
+            if args.reward == "rank":
+                reward = rank_reward(improvement, recent)
+                recent.append(improvement)
+            else:
+                reward = improvement * REWARD_SCALE
+            used_reward = reward
             last_features, last_tabular_state, last_action = previous
             dqn.store(last_features, last_action, reward, features, done)
             if args.mode == "dual":
@@ -144,6 +169,7 @@ def main():
             dqn.train(rng)
 
         if done:
+            print(f"{used_reward}", flush=True)
             break
 
         if training_start is None and dqn.ready():
@@ -169,7 +195,7 @@ def main():
                 action, source = tabular.act(tabular_state, epsilon, rng)
 
         previous = (features, tabular_state, action)
-        print(f"{action} {source}", flush=True)
+        print(f"{action} {source} {used_reward}", flush=True)
 
 
 if __name__ == "__main__":

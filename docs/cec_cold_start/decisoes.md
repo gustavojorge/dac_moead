@@ -1,31 +1,33 @@
 # Decisões de projeto do agente DRL
 
-Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators.md): o que foi decidido, por quê e quais trabalhos da literatura servem de precedente. Os PDFs citados com arquivo estão em [papers/](papers/). Os testes pilotos podem ser refeitos com os scripts de [experiments/pilots/](../../experiments/pilots/README.md).
+Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators.md): o que foi decidido, por quê e quais trabalhos da literatura servem de precedente. Os PDFs citados com arquivo estão em [papers/](papers/). As ferramentas de análise ficam em [src/analysis/](../../src/analysis/README.md); os pilotos das decisões D1 a D22 estão no histórico do git (commit `67e016131`, pasta `experiments/pilots/`).
 
 | # | Decisão | Data | Status |
 |---|---|---|---|
 | D1 | Granularidade A: uma decisão por geração para todos os subproblemas | 2026-11-29 | ✅ Decidida |
-| D2 | Recompensa = ΔHV normalizado; FE/FE_max e Spacing entram no estado | 2026-11-29 | ✅ Decidida |
+| D2 | Recompensa = ΔHV normalizado; FE/FE_max e Spacing entram no estado | 2026-11-29 | ✅ Revista na D24 |
 | D3 | Intervalo de decisão: a cada 2.000 avaliações (~10 gerações, ~500 decisões por execução); 8.000 avaliações como teste de sensibilidade | 2026-11-30 | ✅ Decidida |
 | D4 | Espaço de estados: 5 dimensões (FE/FE_max, estagnação, log₁₀ ΔHV, Spacing, diversidade geográfica dos layouts). A diversidade foi trocada pela taxa de entrada no arquivo na D22 | 2026-11-30 | ✅ Revista na D22 |
 | D5 | Normalização dos objetivos: limites exatos calculados pela instância (custo mínimo e máximo, potência 0 e sem esteira); ponto de referência (1, 1) | 2026-11-30 | ✅ Decidida |
-| D6 | HV reportado no artigo: o usual, normalizado pelos extremos das frentes comparadas em cada instância | 2026-11-30 | ✅ Decidida |
-| D7 | Modelo de RL da parte profunda do Dual-Agent: Double DQN, com a rede do Yousif (MLP 2 × 64, ReLU) | 2026-11-30 | ✅ Decidida |
-| D8 | Início aleatório da configuração 2 (DRL sem mitigação): 30% do orçamento, com sensibilidade em 5% | 2026-11-30 | ✅ Decidida |
+| D6 | HV reportado no artigo: limites exatos da instância (D5), com área sob a curva até 30% como métrica principal | 2026-11-30, revista em 2026-12-10 | ✅ Decidida |
+| D7 | Modelo de RL da parte profunda do Dual-Agent: Double DQN, com a rede do Yousif (MLP 2 × 64, ReLU) | 2026-11-30 | ✅ Revista na D24 |
+| D8 | Início aleatório da configuração 2 (DRL sem mitigação): 30% do orçamento, com sensibilidade em 5% | 2026-11-30 | ✅ Revista na D24 |
 | D9 | Exploração do agente tabular: ε-greedy com ε₀ = 0,1 caindo linearmente até 0 (Yousif 2026) | 2026-11-30 | ✅ Decidida |
 | D10 | Estados do agente tabular: melhora (3 faixas) × diversidade (3 faixas) = 9 estados × 9 pares = 81 células. A diversidade foi trocada pela estagnação na D22, e os pares caíram para 6 na D18 | 2026-12-01 | ✅ Revista na D22 |
 | D11 | Taxa de aprendizado do agente tabular: α = max(1/n, 0,1), com n = visitas à célula | 2026-12-01 | ✅ Decidida |
 | D12 | Fator de desconto do agente tabular: γ = 0,9, o mesmo da DQN | 2026-12-01 | ✅ Decidida |
-| D13 | Tabela inicial do agente tabular: par nunca usado no estado tem prioridade; desempate começando pelo par padrão | 2026-12-01 | ✅ Decidida |
+| D13 | Tabela inicial do agente tabular: par nunca usado no estado tem prioridade; desempate começando pelo par padrão | 2026-12-01 | ✅ Revista na D24 |
 | D14 | Transição tabular → DQN: passagem definitiva por sorteio, β linear de 0 (decisão 32) a 1 (30% do orçamento) | 2026-12-01 | ✅ Decidida |
 | D15 | Exploração da DQN: ε(t) = 0,1 · (1 − t/T), o mesmo do tabular, igual nas configurações 2 e 3 | 2026-12-01 | ✅ Decidida |
 | D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
 | D17 | Filho idêntico a um dos pais: não é avaliado nem contado, nos três crossovers | 2026-12-01 | ✅ Decidida e aplicada |
 | D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Decidida |
-| D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Decidida |
+| D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Revista na D24 |
 | D20 | Vento: um cenário por (instância, execução), o mesmo do artigo do CEC 2026, lido de `scripts/wind_scenarios.txt` | 2026-12-01 | ✅ Decidida e aplicada |
 | D21 | Fórmula do Spacing (feature 4): Spacing de Schott (L1) dividido pela distância média entre vizinhas, levado a [0, 1] por x/(1+x) | 2026-12-01 | ✅ Decidida |
 | D22 | Revisão do estado: sai a diversidade geográfica dos layouts, entra a taxa de entrada no arquivo (5 features); o tabular passa a usar melhora × estagnação | 2026-12-02 | ✅ Decidida |
+| D23 | Resultados e análise estatística: tabela de áreas sob a curva por instância, um Wilcoxon pareado sobre as 299 instâncias para a tese (sem correção) e para o cold start (Holm), tabela de paradas e curvas de HV | 2026-12-11 | ✅ Decidida |
+| D24 | Revisão depois do piloto da fase 5: 4 configurações (entra a DQN sem mitigação), aquecimento aleatório de 5%, recompensa por posto e ordem sorteada da primeira rodada do tabular | 2026-12-11 | ✅ Decidida e aplicada |
 
 ---
 
@@ -97,6 +99,8 @@ FRRMAB e DYTS decidem por filho, mas não têm estado: para eles, decidir por fi
 ---
 
 ## D2. Função de recompensa: ΔHV normalizado
+
+> **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** o agente recebe o posto do ΔHV entre os 20 anteriores, e não o ΔHV × 100. O ΔHV continua sendo o sinal medido.
 
 ### Decisão
 
@@ -530,43 +534,62 @@ Nenhuma solução sai da faixa, e a frente ocupa uma parte grande da escala nos 
 ### Pendências
 
 - **Recalibração de ε e da faixa do log (D4): feita.** Com estes limites, o ε passou de $10^{-4}$ para $5 \times 10^{-5}$, e a faixa $[10^{-8}, 10^{-1}]$ foi mantida (detalhes na feature 2 e nas pendências da D4). $T_s = 20$ não depende da normalização.
-- **Avaliação final do artigo:** resolvida na [D6](#d6-hv-reportado-no-artigo-normalização-usual).
+- **Avaliação final do artigo:** resolvida na [D6](#d6-hv-reportado-no-artigo-limites-da-instância-d5).
 - O texto do problema 2 em [problemas_conhecidos.md](../problemas_conhecidos.md), que recomendava normalizar "pelos pontos ideal e nadir do arquivo", foi atualizado para apontar para esta decisão.
 
 ---
 
-## D6. HV reportado no artigo: normalização usual
+## D6. HV reportado no artigo: limites da instância (D5)
 
 ### Decisão
 
-As tabelas de resultados do artigo reportam o **HV usual de comparação**: para cada instância, depois de todas as execuções, junta-se as frentes finais de todas as configurações comparadas, toma-se o menor e o maior custo e a menor e a maior potência entre elas, normaliza-se com esses extremos e calcula-se o HV de cada execução com o ponto de referência em 1,1. É a mesma régua da tabela de HV da D1.
+*Revista em 2026-12-10.* Todos os HVs do artigo usam os **limites exatos da instância** da [D5](#d5-normalização-dos-objetivos-limites-exatos-pela-instância), com ponto de referência (1, 1):
 
-O HV da D5 continua sendo o do **agente** (recompensa e estado), porque precisa de limites conhecidos antes da execução. Ele pode entrar no artigo como complemento, para mostrar que a conclusão não depende da régua.
+- **métrica principal:** área sob a curva do HV até 30% do orçamento, ou seja, a média das medições do HV do arquivo, uma a cada decisão, até 300 mil avaliações;
+- **HV em pontos fixos** (as paradas da tabela 2 da [D23](#d23-resultados-e-análise-estatística), de 25 mil a 1 milhão de avaliações), que é a medição do `decisions.csv` nesses pontos.
 
-### Por que a usual
+É o mesmo limite da recompensa e do estado do agente, então o artigo usa uma régua só. Os arquivos de frente salvos nos snapshots deixam de ser necessários para o HV.
 
-| | HV usual (extremos das frentes comparadas) | HV da D5 (limites da instância) |
+### Decisão anterior e por que mudou
+
+A versão anterior reportava o **HV usual**, como no artigo do CEC 2026: juntar as frentes finais de todas as configurações de cada instância, normalizar pelos extremos delas e calcular o HV com ponto de referência 1,1.
+
+1. **O vento muda de execução para execução (D20).** A potência cresce com v³, então os extremos da instância misturam cenários, e as execuções de vento fraco ficam com HV baixo por causa do vento. No piloto da fase 5 (instância A), o desvio do HV usual chegou a ±0,33. No pipeline do CEC (instância 0, MOEA/D), a execução 19 tem HV de 0,076, contra 0,56 a 1,05 nas outras. Isso não favorece nenhum algoritmo, porque todos usaram os mesmos ventos, mas aumenta a variação e tira poder dos testes.
+2. **Normalizar por execução** (extremos das configurações na mesma execução) resolve o vento, mas a régua passa a depender de quais configurações entram na comparação, e só existe depois que todas rodaram.
+3. **Os limites da D5 já se ajustam ao vento**, não dependem das configurações comparadas e estão disponíveis durante a execução.
+4. **A conclusão não muda.** Instância A, 20 execuções, vitórias da primeira configuração:
+
+| Comparação | HV com 300 mil: por execução → D5 | HV com 1 milhão: por execução → D5 |
 |---|---|---|
-| Régua | Ajustada à região onde as frentes estão | Mais larga: custo até o layout mais caro, potência desde 0 |
-| Diferenças entre configurações | Ficam visíveis (ex.: 1,110 contra 1,074 na D1) | Ficam comprimidas, com números menores e mais próximos |
-| Familiaridade | É o que os revisores esperam e o que os artigos da área reportam | Própria deste trabalho |
-| Limitação | A régua depende de quem está na comparação: uma configuração nova com frente mais extensa muda os extremos e todos os números | Nenhuma de comparação, mas não é o padrão |
+| DQN sem mitigação × sem agente | 19/20 → 18/20 | 19/20 → 19/20 |
+| Dual-Agent (recompensa por posto) × Dual-Agent (original) | 15/20 → 15/20 (p = 0,02) | 14/20 → 14/20 |
+| Dual-Agent × aquecimento 5% | 13/20 → 13/20 | 9/20 → 11/20 |
+| Aquecimento 5% × DQN sem mitigação | 10/20 → 11/20 | 8/20 → 8/20 |
+
+Nenhuma comparação muda de significativa para não significativa, nem o contrário.
+
+### Verificação dos limites
+
+- **Custo:** soma das fundações mais baratas de cada zona até a soma das mais caras. São limites exatos e alcançáveis, porque o custo é só a soma das fundações ocupadas e cada zona tem um número fixo de turbinas.
+- **Potência:** de 0 até 0,6127 × v³ × (soma dos coeficientes das turbinas móveis e fixas), que é a potência de todas as turbinas sem wake. A potência de cada turbina é 0,6127 × coeficiente × v³ com coeficiente fixo, e o wake só reduz o vento, então nenhuma solução passa desse valor (nas turbinas fixas, ver o problema 11 de [problemas_conhecidos.md](../problemas_conhecidos.md)).
+- **Conferido:** as 112.033 soluções das frentes da instância A (todas as configurações, 20 execuções, snapshots de 50 mil, 300 mil e 1 milhão) ficam dentro da caixa, com custo normalizado de 0 a 0,63 e potência de 26% a 99,8% do máximo. Nas frentes finais de A, 344 e 240 (180 execuções, 51.547 soluções), nenhuma sai da caixa.
+- **Sentido dos objetivos:** o HV do C++ trata a potência como "maior é melhor" (`y = (potência máxima − potência) / potência máxima`, menor é melhor). Recalculado em Python como maximização direta (fração do custo economizado × fração da potência máxima, referência (0, 0)), bate com o do C++ até 4 × 10⁻⁶ nas mesmas 180 execuções. O verificador em Python precisa ler a curva da turbina como o C++ (problema 5 de [problemas_conhecidos.md](../problemas_conhecidos.md)).
+
+### Custo da escolha
+
+A caixa é folgada: nenhuma solução fica abaixo de 26% da potência máxima nem acima de 0,63 do custo. Por isso os HVs ficam perto de 0,87–0,90 e as diferenças absolutas parecem pequenas (+0,001 a +0,003). As comparações se apoiam nos testes pareados, que não dependem da escala. A régua não é a usual da área, então o artigo precisa descrevê-la, e o HV usual por execução pode ir num apêndice como verificação de robustez.
 
 ### Referências do procedimento
 
-- **Ponto de referência um pouco pior que o nadir:** é a prática usual da área, *"a slightly worse point than the nadir point is usually used for hypervolume calculation in the EMO community"* (Ishibuchi et al., 2018, resumo). Os mesmos autores mostram que essa escolha funciona bem para frentes triangulares, como as frentes lineares com 2 objetivos, e pode falhar em frentes triangulares invertidas, que aparecem com 3 ou mais objetivos (Ishibuchi et al., 2017, resumo). Com 2 objetivos, o 1,1 é adequado. Lidos só os resumos, pelo Consensus.
-- **Normalização pelo nadir com fator 1,1:** Xue et al. (2025) normalizam os objetivos por $1{,}1 \times z^{nad}$ para o HV. ([fei_xue_2024.pdf](papers/fei_xue_2024.pdf))
 - **Ponto de referência (1, 1) em objetivos normalizados:** Yin e Xiang (2024). ([shihong_yin_AND_zhengrong_xiang.pdf](papers/shihong_yin_AND_zhengrong_xiang.pdf))
-- **Por que os extremos das frentes comparadas:** nos benchmarks (ZDT, DTLZ, WFG), o ideal e o nadir vêm da frente verdadeira, que é conhecida. No WFLOP ela não é, e a estimativa usual é a união das frentes obtidas, como já faz o roadmap para a frente de referência do IGD. Falta uma referência que descreva esse procedimento para problemas com frente desconhecida (candidata: o survey de Shang et al., 2020, ainda não conferido).
-
-### Cuidados
-
-- Fixar o conjunto de configurações comparadas (ablação do *cold-start*, baselines e testes de sensibilidade) antes de calcular a régua de cada instância, e calcular todos os HVs com a mesma régua.
-- Registrar os extremos usados por instância junto com os resultados, para que os números possam ser reproduzidos.
+- **Ponto de referência no nadir ou um pouco pior:** *"a slightly worse point than the nadir point is usually used for hypervolume calculation in the EMO community"* (Ishibuchi et al., 2018, resumo; Ishibuchi et al., 2017, resumo). Aqui o canto (1, 1) é o pior ponto teórico (layout mais caro, potência zero), que nenhuma solução viável alcança. Lidos só os resumos, pelo Consensus.
+- **Desempenho ao longo do tempo:** avaliar algoritmos pela qualidade ao longo da execução, e não só no fim, é o comportamento *anytime* (López-Ibáñez e Stützle, *Automatically improving the anytime behaviour of optimisation algorithms*, European Journal of Operational Research, 2014). Não conferido no texto completo.
 
 ---
 
 ## D7. Modelo de RL: Double DQN
+
+> **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** a escala da recompensa (× 100, item 10 dos hiperparâmetros) foi substituída pela recompensa por posto.
 
 ### Decisão
 
@@ -647,6 +670,8 @@ Correções em relação ao [rascunho](Modelo%20de%20Reinforcement%20Learning%20
 ---
 
 ## D8. Início aleatório da configuração 2: 30% do orçamento
+
+> **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** o aquecimento aleatório passa a ser de 5% (configuração 3), e os 30% viram teste de sensibilidade.
 
 ### Contexto: o que a tese compara
 
@@ -841,6 +866,8 @@ O agente tabular usa **γ = 0,9**, o mesmo da DQN (D7). O horizonte efetivo é d
 ---
 
 ## D13. Tabela inicial do agente tabular: par nunca usado tem prioridade
+
+> **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** a prioridade do par nunca usado continua, mas a ordem da primeira rodada é sorteada pela semente, e não fixa a partir de `onepoint` + `random`.
 
 ### O problema
 
@@ -1113,6 +1140,8 @@ O Tsai e Chiang (2026) atribuem o bom desempenho do DQN deles, em parte, ao *"sm
 
 ## D19. Experimento: instâncias, configurações e execuções
 
+> **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** são 4 configurações (entra a DQN sem mitigação), o aquecimento aleatório é de 5% e a 344 também é instância de desenvolvimento.
+
 ### Decisão
 
 | Item | Valor |
@@ -1305,7 +1334,107 @@ Achado extra: o **Spacing** (D21) também distingue os pares no fim da busca (η
 - **Escala:** a taxa fica entre ~0,03 e 0,17, na parte de baixo de [0, 1]. Não foi aplicada escala nova, para não introduzir uma constante; conferir no piloto (fase 5) se a rede aprende bem com ela.
 - **Limites:** 1 execução por par, só A e 240, vento fixo de 10 m/s.
 
-O teste pode ser refeito com [experiments/pilots/d22_state_features.py](../../experiments/pilots/d22_state_features.py).
+O teste pode ser refeito com `experiments/pilots/d22_state_features.py`, no commit `67e016131`.
+
+---
+
+## D23. Resultados e análise estatística
+
+### Decisão
+
+O experimento final gera exatamente estes resultados:
+
+**0. Dados.** Os `decisions.csv` de cada (instância, configuração, execução), com o HV do arquivo a cada 2.000 avaliações (limites da instância, D5 e D6).
+
+**1. Tabela 1, resultado principal.** Uma linha por instância (299), uma coluna por configuração. Cada célula é a média das 20 áreas sob a curva do HV até 30% do orçamento. A área de uma execução é a média das suas 150 medições até 300 mil avaliações. A tabela pode ter uma coluna +/=/− por instância, vinda de um Wilcoxon pareado nas 20 execuções daquela instância, só como descrição.
+
+**2. Grupo 1, a tese.** Dual-Agent × aquecimento aleatório. Um único Wilcoxon pareado sobre as 299 linhas da tabela 1 (uma diferença por instância), com um p e sem correção, por ser um teste só.
+
+**3. Grupo 2, o cold start.** Três comparações na mesma métrica:
+- aquecimento aleatório × DQN sem mitigação;
+- Dual-Agent × DQN sem mitigação;
+- Dual-Agent × sem agente.
+
+Um Wilcoxon pareado sobre as 299 instâncias por comparação, com correção de Holm entre os três p.
+
+**4. Tabela 2, paradas.** Uma linha por parada (25 mil, 50 mil, 100 mil, 200 mil, 300 mil, 500 mil e 1 milhão de avaliações), com o HV médio de cada configuração naquela parada (média sobre as instâncias das médias das 20 execuções) e o p do Wilcoxon pareado sobre as 299 instâncias para cada comparação. Mostra quando as diferenças aparecem e não decide a tese. As paradas são mais densas no início, onde está o cold start.
+
+**5. Gráfico.** Curva do HV médio das 20 execuções ao longo das avaliações, uma por configuração, para instâncias escolhidas por critério fixo (uma pequena, uma média e uma grande), e não pelo resultado.
+
+Ficam de fora, por ora: o HV com 300 mil e 1 milhão como métricas com teste próprio (aparecem só na tabela 2) e os testes de robustez (teste do sinal e teste bayesiano com ROPE).
+
+### Por que assim
+
+| Escolha | Motivo |
+|---|---|
+| Wilcoxon **pareado** | Cada execução tem a mesma semente e o mesmo vento em todas as configurações (D20). O vento muda muito o HV entre execuções; o pareamento o cancela. O Kruskal-Wallis do pipeline do CEC trata as execuções como independentes e perde poder |
+| **Unidade = instância** | A afirmação do artigo é sobre instâncias. As 20 execuções de uma instância estimam o desempenho naquela instância e não são 20 problemas independentes |
+| **Sem teste global** (Friedman) | As comparações são planejadas. O teste global responde "há alguma diferença?", pergunta que o artigo não faz, e os pós-testes por posto médio dependem de quais outros algoritmos estão na comparação |
+| **Holm por grupo** | Cada grupo é uma afirmação do artigo. A correção protege a afirmação sem cobrar dela os testes de outra. Os grupos ficam fixados aqui, antes dos resultados finais. Juntar os três testes num grupo só faria a vitória do Dual-Agent sobre a DQN sem mitigação na instância A deixar de ser significativa (0,033 × 2 = 0,066) |
+| **Paradas como descrição** | São vários testes sobre a mesma trajetória. Servem para mostrar quando a diferença existe; a decisão fica com o p único da área sob a curva |
+
+### Precedentes
+
+- **Wilcoxon pareado sobre um valor por instância, para comparar dois algoritmos em vários problemas:** Demšar (2006), JMLR. Carrasco et al. (2020) descrevem essa prática em computação evolutiva e de enxame.
+- **Comparações planejadas sem teste global, e crítica aos pós-testes por posto médio:** Benavoli, Corani e Mangili (2016), JMLR; Campelo e Wanner (2020), Journal of Heuristics.
+- **Correção de Holm:** Holm (1979). Controla a taxa de falsos positivos da família sem supor nada sobre a dependência entre os testes.
+- **Avaliação ao longo da execução (anytime) e por orçamento fixo:** Hansen et al. (2022), IEEE TEVC.
+
+Encontrados e resumidos pelo Consensus; nenhum conferido no texto completo.
+
+---
+
+## D24. Revisão depois do piloto da fase 5
+
+### Decisão
+
+| Item | Antes | Agora |
+|---|---|---|
+| Configurações | 3: sem agente, "sem mitigação" (DQN com aquecimento aleatório de 30%) e Dual-Agent | **4**: (1) sem agente, com `onepoint` + `random` fixos; (2) **DQN sem mitigação**, decidindo desde a primeira decisão; (3) **aquecimento aleatório de 5%** e depois a DQN; (4) **Dual-Agent** |
+| Aquecimento aleatório (D8) | 30% do orçamento, com sensibilidade em 5% | **5%**, com sensibilidade em 30% (o valor de Tian et al., 2024) |
+| Recompensa do agente (D2, D7) | ΔHV × 100 | **Posto do ΔHV entre os 20 anteriores**, centrado em 0 (de −0,5 a 0,5), nos dois agentes |
+| Primeira rodada do tabular (D13) | Pares nunca usados na ordem fixa, começando em `onepoint` + `random` | Pares nunca usados **em ordem sorteada pela semente** |
+| Instâncias de desenvolvimento (D19) | A e 240 | A, 240 e **344** (58 turbinas, fora das instâncias de teste) |
+
+A tese passa a ser **4 melhor que 3**. A existência do cold start é **3 e 4 melhores que 2**, e o valor do agente é **4 melhor que 1** (grupos 1 e 2 da [D23](#d23-resultados-e-análise-estatística)). A transição do Dual-Agent continua terminando aos 30% do orçamento (D14).
+
+### Por que
+
+**Recompensa por posto.** No piloto da A, com 20 execuções:
+- a recompensa original caiu cerca de 2.000 vezes nas primeiras 150 decisões (mediana de 8,1 × 10⁻³ nas decisões 1–5 e de 4,4 × 10⁻⁶ nas decisões 61–150);
+- na primeira rodada dos 6 pares, o par testado primeiro teve a maior recompensa em **20 de 20** execuções. O agente aprendia a ordem dos testes, e não qual par era bom: o Dual-Agent escolhia `onepoint` + `random` em 39% das decisões iniciais, e esse par perde para o sorteio.
+
+O posto dentro de uma janela recente tira a escala que cai com o tempo. Com ele, na A:
+- a DQN com aquecimento melhorou o HV final (16 de 20 execuções, p = 0,003);
+- o Dual-Agent melhorou o HV com 300 mil avaliações (15 de 20, p = 0,02) e passou a escolher pares com `worst` em 56% das decisões iniciais, contra 33% do sorteio. O piloto dos pares fixos ([operator_headroom.py](../../src/analysis/operator_headroom.py)) indica `worst` como o melhor no início e `movement` como o pior.
+
+Precedente: o FRRMAB (Li et al., 2014) usa crédito por posto numa janela deslizante para lidar com recompensas que mudam ao longo da busca. A janela de 20 é adaptação nossa, igual ao Tₛ da D4.
+
+**Ordem sorteada.** É a mesma causa do viés acima. Com a ordem fixa, `onepoint` + `random` era sempre o primeiro testado e recebia a maior recompensa. Sorteada pela semente, a ordem deixa de favorecer um par em todas as execuções.
+
+**DQN sem mitigação.** A antiga configuração "sem mitigação" tinha um aquecimento aleatório, que já é uma mitigação (a de Tian et al., 2024). Sem uma DQN que decida desde o início, não há como mostrar que o cold start existe.
+
+**Aquecimento de 5%.** A DQN sem mitigação alcança as demais por volta de 200 mil avaliações na A. Com isso, 30% de sorteio é um adversário fraco, e um revisor poderia dizer que a comparação foi feita contra um espantalho. Na A, 5% rendeu o mesmo que 30% (11 de 20, p = 0,41 na área sob a curva). Comparar com o aquecimento mais forte é o teste mais exigente para a tese.
+
+### Resultado do piloto (área sob a curva até 30%, 20 execuções por instância)
+
+| Comparação | A (34 turbinas) | 344 (58) | 240 (77) | As 3 juntas |
+|---|---|---|---|---|
+| Dual-Agent × DQN sem mitigação | 15/20, p = 0,03 | 14/20, p = 0,02 | 13/20, p = 0,02 | 42/60, p = 0,003 |
+| Aquecimento 5% × DQN sem mitigação | 16/20, p = 0,006 | 14/20, p = 0,02 | 14/20, p = 0,008 | 44/60, p = 0,0004 |
+| **Dual-Agent × aquecimento 5%** | 11/20, p = 0,45 | 12/20, p = 0,31 | 10/20, p = 0,65 | 33/60, p = 0,52 |
+
+Cada célula traz as vitórias e o p de Wilcoxon pareado. A coluna "as 3 juntas" usa o teste do sinal. O cold start existe e cresce com o tamanho da instância (perda de 0,0025, 0,0063 e 0,0093 na área sob a curva), as duas mitigações o recuperam, e o Dual-Agent empata com o aquecimento de 5% nas três instâncias. No HV final, as três configurações com DQN empatam.
+
+### Implementação
+
+- [agent.py](../../src/agent/agent.py): a recompensa por posto e a ordem sorteada (semente + 4) são o padrão. `DAC_REWARD=absolute` e `DAC_FIRST_ORDER=fixed` reproduzem a versão anterior.
+- O aquecimento é escolhido por `DAC_WARMUP`: `0` na configuração 2, `0.05` na 3 e o padrão `0.3` na 4, onde marca o fim da transição β (D14). Os scripts dos lotes (fase 6) precisam passar esse valor por configuração.
+- Piloto: [ablation.py](../../src/analysis/ablation.py), configurações `1_sem_agente`, `4r_sem_mitigacao`, `2r_aquecimento_5` e `3r_dual`, mais as versões anteriores para comparação.
+
+### Referências
+
+- K. Li, Á. Fialho, S. Kwong, Q. Zhang. *Adaptive Operator Selection With Bandits for a Multiobjective Evolutionary Algorithm Based on Decomposition*. IEEE Transactions on Evolutionary Computation 18(1), 2014. Não conferido no texto completo.
 
 ---
 
@@ -1343,3 +1472,10 @@ O teste pode ser refeito com [experiments/pilots/d22_state_features.py](../../ex
 - Z. Hu et al. *Deep reinforcement learning assisted co-evolutionary differential evolution for constrained optimization*. Swarm and Evolutionary Computation, 2023.
 - T. Zhou et al. *Parameter Control Framework for Multiobjective Evolutionary Computation Based on Deep Reinforcement Learning*. International Journal of Intelligent Systems, 2024. doi:10.1155/2024/6740701.
 - H. Zhao, X. Huang, G. Liu, Z. Li, F. Chen, G. Lu. *Learning-based multi-objective hyper-heuristic algorithm for reconfigurable assembly line scheduling problems*. PLoS One 21(5): e0348884, 2026. doi:10.1371/journal.pone.0348884.
+- J. Demšar. *Statistical Comparisons of Classifiers over Multiple Data Sets*. Journal of Machine Learning Research 7:1–30, 2006.
+- A. Benavoli, G. Corani, F. Mangili. *Should we really use post-hoc tests based on mean-ranks?* Journal of Machine Learning Research 17, 2016. arXiv:1505.02288.
+- J. Carrasco, S. García, M. M. Rueda, S. Das, F. Herrera. *Recent trends in the use of statistical tests for comparing swarm and evolutionary computing algorithms: Practical guidelines and a critical review*. Swarm and Evolutionary Computation 54:100665, 2020. doi:10.1016/j.swevo.2020.100665.
+- F. Campelo, E. F. Wanner. *Sample size calculations for the experimental comparison of multiple algorithms on multiple problem instances*. Journal of Heuristics 26:851–883, 2020. doi:10.1007/s10732-020-09454-w.
+- S. Holm. *A Simple Sequentially Rejective Multiple Test Procedure*. Scandinavian Journal of Statistics 6:65–70, 1979.
+- N. Hansen, A. Auger, D. Brockhoff, T. Tušar. *Anytime Performance Assessment in Blackbox Optimization Benchmarking*. IEEE Transactions on Evolutionary Computation 26:1293–1305, 2022. doi:10.1109/tevc.2022.3210897.
+- M. López-Ibáñez, T. Stützle. *Automatically improving the anytime behaviour of optimisation algorithms*. European Journal of Operational Research 235(3), 2014.
