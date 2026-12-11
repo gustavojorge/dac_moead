@@ -11,9 +11,9 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 | # | Problema | Categoria | DRL | Status |
 |---|---|---|---|---|
 | 1 | Vento fixo em 10 m/s e 30° | Invalida a comparação | 🟡 | ✅ Corrigido nos lotes (D20 de [decisoes.md](cec_cold_start/decisoes.md)) |
-| 2 | Tchebycheff sem normalização | Qualidade dos resultados | 🔴 | ❌ Aberto |
+| 2 | Tchebycheff sem normalização | Escolha de projeto | ⚪ | ✅ Mantido e declarado (normalizar foi testado e estreitou a frente) |
 | 3 | Sementes não reprodutíveis | Qualidade dos resultados | 🔴 | ✅ Corrigido |
-| 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | ⚪ | ❌ Aberto (não ocorre nas 516 instâncias) |
+| 4 | Laço infinito da mutação `random` em zona sem fundação livre | Menor | ⚪ | ✅ Corrigido (proteção; não ocorria nas 516 instâncias) |
 | 5 | Leitura da curva da turbina: potência das fixas pela metade em 1, 2, 17, 19 e 21–24 m/s, e das móveis +5,7% em 6 m/s | Qualidade dos resultados | ⚪ | ❌ Aberto (afeta 16% dos cenários; igual em todas as configurações e no CEC) |
 | 6 | Orçamento ultrapassado em até ~400 avaliações | Menor | ⚪ | ✅ Corrigido (fase 1) |
 | 7 | Código morto (`tch_vector`, `updateEP`, `nsga2.cpp`) | Menor | ⚪ | ❌ Aberto |
@@ -41,6 +41,15 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 **2. Tchebycheff sem normalização.** O custo (~10⁷) e a potência (~10⁶) estão em escalas diferentes. O termo do custo domina o `max` na maior parte dos pesos, e os subproblemas não se espalham uniformemente pela frente ([moead.md](moead.md#22-sem-normalização)).
 *DRL:* a melhoria de $g^{te}$ é um componente da recompensa e $\text{dist}(x_i, z^*)$ é uma feature de estado. Sem normalização, as duas ficam dominadas pelo custo e variam de escala entre instâncias, o que impede uma política comum. A recompensa e o estado devem usar objetivos normalizados por limites fixos calculados pela instância, como definido na [D5 de decisoes.md](cec_cold_start/decisoes.md#d5-normalização-dos-objetivos-limites-exatos-pela-instância), mesmo que o $g^{te}$ do MOEA/D continue como está.
+*Decisão (2026-12-11):* manter sem normalização. É o Tchebycheff do MOEA/D original (Zhang & Li, 2007), que trata a normalização como variante opcional, e o mesmo do artigo do CEC 2026. Sem normalizar, a função equivale a usar pesos λᵢ × (faixa do objetivo i): os subproblemas se concentram no lado barato da frente, mas o cálculo está correto e o arquivo de 300 soluções guarda uma frente larga. O agente não depende disso, porque a recompensa e o estado usam o HV com os limites da D5, e as quatro configurações usam o mesmo MOEA/D. *Teste:* na instância A (3 sementes, 200 mil avaliações, `onepoint` + `random`, vento de 13 m/s), as duas normalizações estreitaram a frente sem ganho de HV:
+
+| Versão | Custo coberto (normalizado) | Potência coberta (fração do máximo) | HV final |
+|---|---|---|---|
+| Sem normalização (mantida) | 0,001 a 0,36–0,43 | 0,76 a 0,99 | 0,980–0,982 |
+| Normalizada pelos limites da instância (D5) | 0,009 a 0,13–0,26 | 0,85 a 0,99 | 0,975–0,978 |
+| Normalizada pelo ideal e nadir da população | 0,008 a 0,14 | 0,83 a 0,99 | 0,977–0,980 |
+
+No artigo, a escolha é declarada com esse teste.
 
 **3. Sementes não reprodutíveis** (`srand(time(nullptr))`, `random_device`): não dá para repetir uma execução específica.
 *DRL:* sem semente, não há execuções pareadas entre as configurações nem como depurar a política. A semente precisa virar argumento, alimentar todos os geradores (inclusive os do agente) e ir para o `log.txt`.
@@ -52,7 +61,7 @@ Legenda da coluna **DRL**: 🔴 bloqueia o estudo de ablação; 🟡 deve ser re
 
 ### Menores
 
-**4.** A mutação `random` sorteia duas fundações da zona até achar uma ocupada e uma livre, e entra em laço infinito se a zona não tiver fundação livre ou não tiver turbina. A `worst` e a `movement` deixam a solução como está nesse caso. *Verificação:* nenhuma das 516 instâncias do MO_WFLOP-archive (incluindo as 299 do experimento, D19) tem zona cheia ou sem turbinas; a zona com menos folga tem 457 fundações livres, e as turbinas ocupam de 0,5% a 2% das fundações. O código fica como está. A guarda só seria necessária para uma instância nova com zona cheia ou vazia, e aí seria preciso decidir também se a mutação que não altera a solução conta como avaliação (como na D17 para os crossovers).
+**4.** A mutação `random` sorteia duas fundações da zona até achar uma ocupada e uma livre, e entra em laço infinito se a zona não tiver fundação livre ou não tiver turbina. A `worst` e a `movement` deixam a solução como está nesse caso. *Verificação:* nenhuma das 516 instâncias do MO_WFLOP-archive (incluindo as 299 do experimento, D19) tem zona cheia ou sem turbinas; a zona com menos folga tem 457 fundações livres, e as turbinas ocupam de 0,5% a 2% das fundações. *Correção (2026-12-11):* a `random` ganhou a mesma proteção da `worst`: se a zona sorteada não tem turbinas ou não tem fundação livre, a solução fica como está e não é avaliada, como na D17. A checagem vem depois do sorteio da zona e não faz sorteios extras, então os resultados não mudam: na A e na 342, com `random` e `worst` (100 mil avaliações, semente 1), os arquivos de saída ficaram idênticos aos do código anterior.
 
 **5.** A leitura das curvas em `instance_info.cpp` procura o vento na tabela com igualdade exata em `float` e, quando não acha, usa a média da linha anterior com a seguinte. Isso tem dois efeitos nos ventos dos cenários do CEC (D20):
 - **Turbinas fixas (`NREL-10-179.txt`):** a tabela não tem 1, 2, 17, 19 e 21 a 24 m/s. Nesses ventos, a média usa `power` (o coeficiente da turbina móvel, ainda 0) em vez da linha anterior, e o coeficiente fica **pela metade** (5,3 em vez de 10,6 acima de 11 m/s).

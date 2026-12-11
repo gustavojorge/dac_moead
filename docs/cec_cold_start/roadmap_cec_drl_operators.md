@@ -204,7 +204,6 @@ As decisões de desenho estão fechadas (D1 a D20, índice em [decisoes.md](deci
 | ε da estagnação com vento variável (D4, D20) | Fase 5 |
 | Escala da recompensa × 100 (D7) | Fase 5 |
 | Sobrecarga do agente e custo final do experimento (D19) | Fase 5 |
-| Normalização do $g^{te}$ do próprio MOEA/D (problema 2): proposta de manter como está, para que a configuração 1 seja o código atual; o agente usa a normalização da D5 | Antes da fase 1 |
 
 As ferramentas de análise e verificação estão em [src/analysis/](../../src/analysis/README.md); os pilotos das decisões D1 a D22, no commit `67e016131` (pasta `experiments/pilots/`).
 
