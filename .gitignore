@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.o
+src/moead/moead
+scripts/exe/
+scripts/logs/
+dataset/result/
+dataset/pilot_*

@@ -68,14 +68,6 @@ void moead(vector<Solution>& population){
   //Step 1.4: z_point
   pair<double, double> z_point = get_best_z_point(population);
 
-  /*Step 1.3: tch_vector = vector with the value of tchebycheff function to each subproblem (weight vector) i 
-  Each index i of tch_vector (to reference the lambda vector i, neighborhood i of a subproblem i) contains the TCH of the subproblem i*/
-  vector<double> tch_vector(size_population);
-
-  for(int i = 0; i < tch_vector.size(); i++){
-    tch_vector[i] = calculate_gte(population[i].fitness, lambda_vector[i], z_point);
-  }
-  
   //Step 2: Update
 
   int generation = 0;

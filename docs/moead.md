@@ -113,7 +113,7 @@ O par é escolhido por um controlador ([controller.cpp](../src/moead/src/metaheu
 
 Implementação: [BoundedParetoSet.cpp](../src/moead/src/adaptive_grid/BoundedParetoSet.cpp), [ParetoSet.cpp](../src/moead/src/adaptive_grid/ParetoSet.cpp).
 
-A variável global `BoundedParetoSet * pareto` ([main.cpp](../src/moead/main.cpp)) faz o papel da **população externa (EP)** do MOEA/D. A EP clássica em [updateEP.cpp](../src/moead/src/metaheuristics/moead/modules/updateEP.cpp) existe, mas não é usada.
+A variável global `BoundedParetoSet * pareto` ([main.cpp](../src/moead/main.cpp)) faz o papel da **população externa (EP)** do MOEA/D. A EP clássica (`updateEP`), que não era usada, foi removida.
 
 - **Toda avaliação** (população inicial, crossover, mutação) chama `pareto->adicionarSol(...)`. O resultado salvo do algoritmo é esse arquivo, e não a população.
 - `adicionarSol` **copia** a solução recebida (o arquivo é dono das cópias) e devolve `true` se ela entrou. Ela é rejeitada se for dominada por ou igual a alguma solução do arquivo. As que ela domina são removidas.
@@ -160,7 +160,6 @@ Não são bugs, mas valem registro:
 - $B(i)$ exclui o próprio $i$; no artigo original, $i$ faz parte da própria vizinhança.
 - Não há limite `nr` de substituições: fiel ao MOEA/D de 2007, mas reduz a diversidade (um bom filho pode virar 10 cópias).
 - A EP é o arquivo Pareto limitado com grid adaptativo, e não a EP ilimitada do artigo.
-- O `tch_vector` é calculado antes do laço principal, mas não é usado (problema 7 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
 
