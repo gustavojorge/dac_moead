@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common import area_under_curve, base_parser, hv_at, prepare, wind_scenarios, with_budget
 
-PAIRS = [(c, m) for c in ("onepoint", "blockswap") for m in ("random", "worst", "movement")]
+PAIRS = [(c, m) for c in ("onepoint", "blockswap", "windstrip") for m in ("random", "worst", "movement")]
 CONFIGS = [(f"{c}+{m}", c, m, "fixed") for c, m in PAIRS] + [("random", "onepoint", "random", "random")]
 
 
@@ -75,7 +75,7 @@ def analyze(out, instance, budget):
 
 
 def main():
-    parser = base_parser("Ponto 3: há o que aprender no início da busca? 6 pares fixos contra o sorteio uniforme")
+    parser = base_parser("Ponto 3: há o que aprender no início da busca? Os 9 pares fixos contra o sorteio uniforme")
     parser.set_defaults(instances=["A", "240"], runs=20, budget=300000)
     args = parser.parse_args()
     if not args.analyze_only:

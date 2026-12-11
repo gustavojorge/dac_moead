@@ -105,7 +105,7 @@ $$
      2.4 Para cada j ∈ B(i): substitui xⱼ se g_te(filho | λⱼ, z*) ≤ g_te(xⱼ | λⱼ, z*)
 ```
 
-O par é escolhido por um controlador ([controller.cpp](../src/moead/src/metaheuristics/moead/modules/controller.cpp)): o `fixed` (padrão) usa o crossover e a mutação dos argumentos 5 e 6 a execução inteira, e o `random` sorteia um dos 6 pares dos experimentos a cada decisão ([guia_execucao.md](guia_execucao.md#3-linha-de-comando)). O agente de RL entra como mais um controlador ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md)).
+O par é escolhido por um controlador ([controller.cpp](../src/moead/src/metaheuristics/moead/modules/controller.cpp)): o `fixed` (padrão) usa o crossover e a mutação dos argumentos 5 e 6 a execução inteira, e o `random` sorteia um dos 9 pares dos experimentos a cada decisão ([guia_execucao.md](guia_execucao.md#3-linha-de-comando)). O agente de RL entra como mais um controlador ([roadmap_cec_drl_operators.md](cec_cold_start/roadmap_cec_drl_operators.md)).
 
 ---
 

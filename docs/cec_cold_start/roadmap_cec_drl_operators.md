@@ -39,7 +39,7 @@ Documento técnico da nova fase do projeto: acoplar um controlador de **Deep Rei
 |---|---|---|
 | Granularidade | Um par por decisão, o mesmo para os 100 subproblemas | D1 |
 | Intervalo de decisão | A cada **2.000 avaliações** (~10 gerações, ~500 decisões por execução), medido em avaliações | D3 |
-| Ações | **6 pares**: `onepoint` e `blockswap` × `random`, `worst` e `movement`. O BlockCopy fica implementado, mas fora dos experimentos | D18 |
+| Ações | **9 pares**: `onepoint`, `blockswap` e `windstrip` × `random`, `worst` e `movement`. O `windstrip` é provisório, até a validação em duas instâncias; o BlockCopy e o `uniform` ficam implementados, mas fora dos experimentos | D18, D25 |
 | Probabilidades de aplicação | Fixas em 0,5 (crossover) e 0,5 (mutação): o agente decide **qual** operador, e não **se** aplica | — |
 | Recompensa | $\Delta HV$ normalizado do arquivo na janela da decisão, × 100 para o treino | D2, D7 |
 | Normalização | Limites exatos da instância: custo entre o layout mais barato e o mais caro; potência entre 0 e o máximo sem esteira; ponto de referência (1, 1) | D5 |
@@ -65,7 +65,7 @@ Uma DQN começa com pesos aleatórios e o buffer vazio [CEC]. A literatura conto
            ┌──────────────┴──────────────┐
            ▼                             ▼
     Agente tabular                  Double DQN
-    9 estados × 6 pares             MLP 2 × 64, ReLU
+    9 estados × 9 pares             MLP 2 × 64, ReLU
     (D10–D13)                       (D7, D15)
            │ a_tab                       │ a_deep
            └──────────┬──────────────────┘
@@ -95,7 +95,7 @@ Uma DQN começa com pesos aleatórios e o buffer vazio [CEC]. A literatura conto
 
 | | Configuração 2: DQN sem mitigação | Configuração 3: aquecimento aleatório | Configuração 4: Dual-Agent |
 |---|---|---|---|
-| Início da busca | A DQN decide desde a primeira decisão, ainda sem treino | Sorteio uniforme entre os 6 pares nos primeiros 5% (D8, D24) | Agente tabular, passando o comando aos poucos para a DQN até 30% (D14) |
+| Início da busca | A DQN decide desde a primeira decisão, ainda sem treino | Sorteio uniforme entre os 9 pares nos primeiros 5% (D8, D24, D25) | Agente tabular, passando o comando aos poucos para a DQN até 30% (D14) |
 | Conteúdo inicial do buffer | Transições da DQN sem treino | Transições aleatórias | Transições do agente tabular |
 | Depois do início | Double DQN, com a mesma rede, os mesmos hiperparâmetros, a mesma exploração e a recompensa por posto (D24) nas três | | |
 

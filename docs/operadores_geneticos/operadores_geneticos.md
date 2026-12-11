@@ -1,6 +1,6 @@
 # Operadores genéticos
 
-Os operadores compilados no executável e as regras que todo operador precisa seguir. Os seis operadores deste documento formam o pool do agente de RL. Nos experimentos, as ações são os 6 pares de `onepoint` e `blockswap` com as três mutações; o BlockCopy fica fora (D18 de [decisoes.md](../cec_cold_start/decisoes.md), resumo em [roadmap_cec_drl_operators.md](../cec_cold_start/roadmap_cec_drl_operators.md#2-formulação-como-mdp)).
+Os operadores compilados no executável e as regras que todo operador precisa seguir. Nos experimentos, as ações são os 9 pares de `onepoint`, `blockswap` e `windstrip` com as três mutações (D25 de [decisoes.md](../cec_cold_start/decisoes.md), provisória); o BlockCopy e o `uniform` ficam implementados, mas fora (D18 e D25; resumo em [roadmap_cec_drl_operators.md](../cec_cold_start/roadmap_cec_drl_operators.md#2-formulação-como-mdp)).
 
 | Tipo | Valor do argumento | Operador | Arquivo | Escopo espacial |
 |---|---|---|---|---|
@@ -62,6 +62,21 @@ Adaptado do BlockCopy de **Mayo e Zheng (IEEE, 2015)**, que é mono-objetivo, co
 5. Acerta a quantidade como Mayo e Zheng: o excesso é removido ao acaso entre as turbinas que vieram da base (o padrão colado fica intacto); o déficit é preenchido em fundações livres sorteadas na zona.
 
 $\Delta \neq 0$ garante que o BlockCopy nunca repete o Block Swap. O filho pode ter turbinas em fundações que não estavam em nenhum dos pais e, como o custo depende da fundação, o padrão colado preserva a configuração de wake, mas não o custo. Se o filho sair com o mesmo layout da base, ela é devolvida sem nova avaliação. Especificação completa: [block_copy_crossover/](block_copy_crossover/operador-blockcopy-crossover.md).
+
+### 3.3 Faixa ao longo do vento (`windstrip`)
+
+Variante do Block Swap (seção 3.1) em que a região trocada é uma **faixa paralela à direção do vento**, em vez de um retângulo alinhado aos eixos. O wake se propaga na direção do vento, então as turbinas que se afetam ficam na mesma faixa, e o filho herda de um só pai cada grupo que interage. A orientação pelo vento é adaptação nossa (D25). O primeiro pai é a base e o segundo é o doador. Para cada zona:
+
+1. Sorteia uma turbina do doador e uma largura entre 10% e 50% da extensão da zona na direção perpendicular ao vento (ângulo do cenário da execução).
+2. A faixa reúne as posições cuja distância à reta do vento que passa por essa turbina é no máximo metade da largura.
+3. Aceita a faixa só se o doador tem pelo menos tantas turbinas dentro dela quanto a base; senão, sorteia outra, até 10 tentativas. Se nenhuma servir, a zona fica igual à da base.
+4. O filho recebe as turbinas da base fora da faixa e as do doador dentro dela; o excesso é retirado ao acaso entre as de fora.
+
+Como no Block Swap, toda turbina do filho fica na mesma fundação que tinha no pai, o número de turbinas por zona se mantém e o filho igual a um dos pais é devolvido sem nova avaliação (D17). Código: [wind_strip_crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/wind_strip_crossover.cpp).
+
+### 3.4 Uniforme com genes comuns (`uniform`), fora dos experimentos
+
+Mantém no filho as fundações ocupadas nos dois pais e sorteia as vagas restantes entre as que só um deles ocupa, como a *random respectful recombination* de Radcliffe para conjuntos de tamanho fixo. No piloto da D25 (instância A), perdeu para o `onepoint` com `random` (4 de 20 execuções, p = 0,004): gera muitos filhos diferentes, mas mistura turbinas sem respeitar a vizinhança espacial. Fica implementado ([uniform_crossover.cpp](../../src/moead/src/global_modules/genetic_operators/crossover/uniform_crossover.cpp)), mas fora das ações.
 
 ---
 

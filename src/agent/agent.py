@@ -7,7 +7,7 @@ import numpy as np
 import torch
 from torch import nn
 
-ACTIONS = 6
+ACTIONS = 9
 STATE_SIZE = 5
 GAMMA = 0.9
 REWARD_SCALE = 100.0

@@ -9,7 +9,7 @@ from common import REPO, base_parser, prepare, run_jobs, with_budget
 
 WARMUP_FRACTION = 0.3
 BATCH_SIZE = 32
-PAIR_ORDER = ["onepoint+random", "onepoint+worst", "onepoint+movement", "blockswap+random", "blockswap+worst", "blockswap+movement"]
+PAIR_ORDER = [f"{c}+{m}" for c in ("onepoint", "blockswap", "windstrip") for m in ("random", "worst", "movement")]
 
 
 def rows(folder):

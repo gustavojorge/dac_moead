@@ -15,7 +15,7 @@
 
 using namespace std;
 
-static const vector<string> EXPERIMENT_CROSSOVERS = {"onepoint", "blockswap"};
+static const vector<string> EXPERIMENT_CROSSOVERS = {"onepoint", "blockswap", "windstrip"};
 
 static vector<pair<int, int>> experiment_pairs;
 static mt19937 controller_gen;

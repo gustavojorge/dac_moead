@@ -21,13 +21,14 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D15 | Exploração da DQN: ε(t) = 0,1 · (1 − t/T), o mesmo do tabular, igual nas configurações 2 e 3 | 2026-12-01 | ✅ Decidida |
 | D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
 | D17 | Filho idêntico a um dos pais: não é avaliado nem contado, nos três crossovers | 2026-12-01 | ✅ Decidida e aplicada |
-| D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Decidida |
+| D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Revista na D25 |
 | D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Revista na D24 |
 | D20 | Vento: um cenário por (instância, execução), o mesmo do artigo do CEC 2026, lido de `scripts/wind_scenarios.txt` | 2026-12-01 | ✅ Decidida e aplicada |
 | D21 | Fórmula do Spacing (feature 4): Spacing de Schott (L1) dividido pela distância média entre vizinhas, levado a [0, 1] por x/(1+x) | 2026-12-01 | ✅ Decidida |
 | D22 | Revisão do estado: sai a diversidade geográfica dos layouts, entra a taxa de entrada no arquivo (5 features); o tabular passa a usar melhora × estagnação | 2026-12-02 | ✅ Decidida |
 | D23 | Resultados e análise estatística: tabela de áreas sob a curva por instância, um Wilcoxon pareado sobre as 299 instâncias para a tese (sem correção) e para o cold start (Holm), tabela de paradas e curvas de HV | 2026-12-11 | ✅ Decidida |
 | D24 | Revisão depois do piloto da fase 5: 4 configurações (entra a DQN sem mitigação), aquecimento aleatório de 5%, recompensa por posto e ordem sorteada da primeira rodada do tabular | 2026-12-11 | ✅ Decidida e aplicada |
+| D25 | Terceiro crossover: `windstrip` (Block Swap numa faixa paralela ao vento) entra nas ações, que passam a 3 × 3 = 9 pares; provisório, até a validação em duas instâncias de desenvolvimento | 2026-12-11 | ✅ Decidida e aplicada (provisória) |
 
 ---
 
@@ -1097,6 +1098,8 @@ O `onepoint` passou a render o mesmo número de gerações que o `blockswap` com
 
 ## D18. Conjunto de ações: 6 pares, sem o BlockCopy
 
+> **Revista na [D25](#d25-terceiro-crossover-windstrip):** o `windstrip` entra como terceiro crossover, e as ações passam a 9 pares. O BlockCopy continua fora.
+
 ### Decisão
 
 Os experimentos usam **2 crossovers (`onepoint`, `blockswap`) × 3 mutações (`random`, `worst`, `movement`) = 6 pares**. O BlockCopy **continua implementado** no código (`blockcopy` na linha de comando), mas fica **fora do conjunto de ações** do agente e das configurações da ablação, a princípio.
@@ -1435,6 +1438,54 @@ Cada célula traz as vitórias e o p de Wilcoxon pareado. A coluna "as 3 juntas"
 ### Referências
 
 - K. Li, Á. Fialho, S. Kwong, Q. Zhang. *Adaptive Operator Selection With Bandits for a Multiobjective Evolutionary Algorithm Based on Decomposition*. IEEE Transactions on Evolutionary Computation 18(1), 2014. Não conferido no texto completo.
+
+---
+
+## D25. Terceiro crossover: `windstrip`
+
+### Decisão
+
+O conjunto de ações passa a **3 crossovers (`onepoint`, `blockswap`, `windstrip`) × 3 mutações = 9 pares**. O `windstrip` é o Block Swap com a região trocada numa **faixa paralela à direção do vento**, em vez de um retângulo alinhado aos eixos. O BlockCopy e o `uniform` ficam implementados, mas fora das ações.
+
+A decisão é **provisória**: antes dos lotes, as configurações da ablação rodam em duas instâncias de desenvolvimento com os 9 pares. Se o `windstrip` não se mostrar pelo menos equivalente aos crossovers atuais, as ações voltam aos 6 pares da D18.
+
+### O operador
+
+Para cada zona, como no Block Swap (seção 3 de [operadores_geneticos.md](../operadores_geneticos/operadores_geneticos.md)):
+1. sorteia uma turbina do doador e uma largura entre 10% e 50% da extensão da zona na direção perpendicular ao vento;
+2. a faixa é o conjunto de posições cuja distância à reta do vento que passa por essa turbina é no máximo metade da largura;
+3. o filho recebe as turbinas da base fora da faixa e as do doador dentro dela; o excesso sai ao acaso entre as de fora, e, se o doador tem menos turbinas na faixa que a base, sorteia outra faixa (até 10 tentativas).
+
+**Motivação:** o wake se propaga na direção do vento, então as turbinas que se afetam ficam na mesma faixa. Herdando a faixa inteira de um pai, o filho mantém juntos os grupos que interagem. A base é o Block Swap de Tran et al. (2013); a orientação pelo vento é adaptação nossa.
+
+### Evidência (piloto na instância A)
+
+[crossover_candidates.py](../../src/analysis/crossover_candidates.py), 20 execuções por par, 300 mil avaliações, vento do CEC, área sob a curva do HV (D6, D23):
+
+| Par | Média da área | × `onepoint` (mesma mutação) | × `blockswap` (mesma mutação) |
+|---|---|---|---|
+| `windstrip` + `random` | **0,8754** | 8/20, p = 0,87 | **13/20, p = 0,03** |
+| `windstrip` + `worst` | **0,8826** | 12/20, p = 0,06 | 13/20, p = 0,13 |
+| `uniform` + `random` | 0,8723 | **4/20, p = 0,004** | 7/20, p = 0,67 |
+| `uniform` + `worst` | 0,8803 | 6/20, p = 0,18 | 5/20, p = 0,10 |
+
+O `windstrip` teve a maior média com as duas mutações e não perdeu em nenhuma comparação. O `uniform` (mantém as fundações comuns aos pais e sorteia o resto, como a *random respectful recombination* de Radcliffe) perdeu para o `onepoint` e fica de fora. Em todos os layouts avaliados, a cópia instrumentada conferiu a viabilidade (turbinas por zona, uma por fundação, grid consistente) sem nenhuma falha. A evidência é de uma instância pequena, com diferenças pequenas, por isso a decisão é provisória.
+
+### Consequências nas outras decisões
+
+| Decisão | Antes (6 pares) | Agora (9 pares) |
+|---|---|---|
+| D7, saída da DQN | 6 valores Q | **9 valores Q** |
+| D8 e D24, aquecimento aleatório e controlador `random` | Sorteio entre 6 pares | Sorteio entre 9 pares |
+| D10 e D22, tabela do agente tabular | 9 estados × 6 pares = 54 células (~9 visitas por célula) | 9 × 9 = **81 células** (~6 visitas por célula), o desenho original da D10 |
+| D13, primeira rodada do tabular | ~18 decisões (3 estados × 6) | **~27 decisões** (3 × 9), dentro das ~150 em que o tabular atua |
+
+### Implementação
+
+- [controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp): `EXPERIMENT_CROSSOVERS` passa a ter `windstrip`; os pares são, em ordem, `onepoint`, `blockswap` e `windstrip`, cada um com `random`, `worst` e `movement`.
+- [agent.py](../../src/agent/agent.py): `ACTIONS = 9`.
+- [check_agent.py](../../src/analysis/check_agent.py) e [operator_headroom.py](../../src/analysis/operator_headroom.py): os 9 pares.
+- Os pilotos da D24 usaram 6 pares e precisam ser refeitos com 9 na validação.
 
 ---
 

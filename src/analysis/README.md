@@ -19,8 +19,8 @@ Cada script copia `src/moead/` para a pasta de trabalho (`--out`), aplica nessa 
 | [ablation.py](ablation.py) | Roda e analisa as configurações da ablação (D19, D24) com o vento do CEC e semente = número da execução: área sob a curva até 30%, HV por ponto, comparações pareadas, quem decidiu e pares escolhidos por fase. `--configs` escolhe quais rodar, e as execuções já concluídas são mantidas |
 | [check_agent.py](check_agent.py) | Verificação dos controladores `dqn` e `dual`: a mesma semente repete o `decisions.csv`, e quem decide em cada fase segue as D8, D13, D14 e D24 |
 | [check_search_state.py](check_search_state.py) | Verificação do estado e da recompensa: recalcula em Python o HV, a recompensa e as features gravadas no `decisions.csv` |
-| [operator_headroom.py](operator_headroom.py) | Os 6 pares fixos contra o sorteio uniforme no início da busca. Sustenta a D24 |
-| [crossover_candidates.py](crossover_candidates.py) | Crossovers candidatos a terceiro operador (`uniform`, `windstrip`) contra `onepoint` e `blockswap`, conferindo a viabilidade de todo layout avaliado. Em andamento |
+| [operator_headroom.py](operator_headroom.py) | Os pares fixos dos experimentos (9 desde a D25) contra o sorteio uniforme no início da busca. Sustenta a D24 |
+| [crossover_candidates.py](crossover_candidates.py) | Crossovers candidatos (`uniform`, `windstrip`) contra `onepoint` e `blockswap`, conferindo a viabilidade de todo layout avaliado. Sustenta a D25 |
 
 ## Exemplos
 
