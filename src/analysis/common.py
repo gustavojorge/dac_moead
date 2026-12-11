@@ -2,6 +2,7 @@ import argparse
 import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -9,8 +10,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "moead"
-CROSSOVERS = ["onepoint", "blockswap", "blockcopy"]
-MUTATIONS = ["random", "worst", "movement"]
 REFERENCE_TURBINES = {
     "A": [26, 8], "B": [99], "C": [60, 30], "D": [170], "E": [7, 94, 36],
     "F": [132, 26], "G": [140], "H": [158, 30], "I": [313], "J": [136, 74, 25],
@@ -108,9 +107,8 @@ def hv_2d(points, cost_min, cost_max, power_min, power_max, ref):
     return area
 
 
-def extremes(fronts):
-    points = [p for front in fronts for p in front]
-    return min(p[0] for p in points), max(p[0] for p in points), min(p[1] for p in points), max(p[1] for p in points)
+def float32(value):
+    return struct.unpack("f", struct.pack("f", float(value)))[0]
 
 
 def curve_power(path, wind, previous_default=None):
@@ -120,7 +118,7 @@ def curve_power(path, wind, previous_default=None):
         if len(parts) < 2:
             continue
         speed, power = float(parts[0]), float(parts[1])
-        if abs(speed - wind) < 1e-6:
+        if float32(speed) == float32(wind):
             return power
         if speed > wind:
             return ((previous if previous_default is None else previous_default) + power) / 2.0
@@ -152,20 +150,51 @@ def d5_bounds(instance, instances_dir, wind):
     return cost_min, cost_max, 0.0, power_max
 
 
-def kendall(a, b):
-    concordant = discordant = ties_a = ties_b = 0
-    for i in range(len(a)):
-        for j in range(i + 1, len(a)):
-            x, y = a[i] - a[j], b[i] - b[j]
-            if x == 0 and y == 0:
-                continue
-            if x == 0:
-                ties_a += 1
-            elif y == 0:
-                ties_b += 1
-            elif x * y > 0:
-                concordant += 1
-            else:
-                discordant += 1
-    denominator = math.sqrt((concordant + discordant + ties_a) * (concordant + discordant + ties_b))
-    return (concordant - discordant) / denominator if denominator else 0.0
+def wind_scenarios():
+    table = {}
+    for line in open(REPO / "scripts" / "wind_scenarios.txt"):
+        parts = line.split()
+        if parts and parts[0] != "instance":
+            table[(parts[0], int(parts[1]))] = (parts[2], parts[3])
+    return table
+
+
+def area_under_curve(rows, budget):
+    points = [(int(x["evaluations"]), float(x["hypervolume"])) for x in rows]
+    area = 0.0
+    for (e0, h0), (e1, _) in zip(points, points[1:] + [(budget, None)]):
+        area += h0 * (min(e1, budget) - min(e0, budget))
+    return area / budget
+
+
+def wilcoxon(differences):
+    values = [d for d in differences if d != 0]
+    n = len(values)
+    if n == 0:
+        return 1.0
+    order = sorted(range(n), key=lambda i: abs(values[i]))
+    ranks = [0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and abs(values[order[j + 1]]) == abs(values[order[i]]):
+            j += 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = i + j + 2
+        i = j + 1
+    total = sum(ranks)
+    counts = [0] * (total + 1)
+    counts[0] = 1
+    for r in ranks:
+        for s in range(total, r - 1, -1):
+            counts[s] += counts[s - r]
+    positive = sum(r for r, v in zip(ranks, values) if v > 0)
+    lower = sum(counts[:positive + 1]) / 2 ** n
+    upper = sum(counts[positive:]) / 2 ** n
+    return min(1.0, 2 * min(lower, upper))
+
+
+def hv_at(rows, evaluations, budget):
+    if evaluations >= budget:
+        return float(rows[-1]["hypervolume"])
+    return float([x for x in rows if int(x["evaluations"]) <= evaluations][-1]["hypervolume"])

@@ -3,6 +3,8 @@ import hashlib
 import os
 import time
 
+import numpy as np
+
 from common import REPO, base_parser, prepare, run_jobs, with_budget
 
 WARMUP_FRACTION = 0.3
@@ -24,7 +26,11 @@ def tabular_state(row):
     return improvement * 3 + (0 if count == 0 else (1 if count < 10 else 2))
 
 
-def check_dqn(decisions, budget):
+def first_order(seed):
+    return [PAIR_ORDER[int(i)] for i in np.random.default_rng(int(seed) + 4).permutation(len(PAIR_ORDER))]
+
+
+def check_dqn(decisions, budget, seed):
     problems = []
     for r in decisions:
         early = int(r["evaluations"]) < WARMUP_FRACTION * budget
@@ -35,7 +41,8 @@ def check_dqn(decisions, budget):
     return problems
 
 
-def check_dual(decisions, budget):
+def check_dual(decisions, budget, seed):
+    order = first_order(seed)
     problems = []
     training_decision = BATCH_SIZE
     visited = {}
@@ -49,7 +56,7 @@ def check_dual(decisions, budget):
         if source == "tabular":
             state = tabular_state(r)
             seen = visited.setdefault(state, [])
-            unvisited = [p for p in PAIR_ORDER if p not in seen]
+            unvisited = [p for p in order if p not in seen]
             if unvisited and pair != unvisited[0]:
                 problems.append(f"decisão {k}: estado {state} tinha par nunca usado ({unvisited[0]}), mas o tabular escolheu {pair}")
         seen = visited.setdefault(tabular_state(r), [])
@@ -81,7 +88,7 @@ def main():
         for controller, checker in (("dqn", check_dqn), ("dual", check_dual)):
             a, b = args.out / "runs" / inst / controller / "a", args.out / "runs" / inst / controller / "b"
             same = digest(a / "decisions.csv") == digest(b / "decisions.csv")
-            problems = checker(rows(a), args.budget)
+            problems = checker(rows(a), args.budget, args.seed)
             print(f"{inst} {controller}: {len(rows(a))} decisões | mesma semente, mesmo decisions.csv: {'sim' if same else 'NÃO'} | "
                   f"{'regras conferem' if not problems else str(len(problems)) + ' divergências'}")
             for p in problems[:5]:
