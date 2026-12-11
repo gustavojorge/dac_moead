@@ -10,12 +10,14 @@ crossover="onepoint"
 mutation="random"
 
 case "$configuration" in
-  sem_agente)        controller="fixed"; warmup="0.3" ;;
+  sem_agente_onepoint_random)  controller="fixed"; warmup="0.3" ;;
+  sem_agente_blockswap_worst)  controller="fixed"; warmup="0.3"; crossover="blockswap"; mutation="worst" ;;
+  sem_agente_windstrip_worst)  controller="fixed"; warmup="0.3"; crossover="windstrip"; mutation="worst" ;;
   dqn_sem_mitigacao) controller="dqn";   warmup="0" ;;
   aquecimento)       controller="dqn";   warmup="0.05" ;;
   dual_agent)        controller="dual";  warmup="0.3" ;;
   *)
-    echo "Error: unknown configuration '$configuration' (use sem_agente, dqn_sem_mitigacao, aquecimento or dual_agent)"
+    echo "Error: unknown configuration '$configuration' (use sem_agente_onepoint_random, sem_agente_blockswap_worst, sem_agente_windstrip_worst, dqn_sem_mitigacao, aquecimento or dual_agent)"
     exit 1
     ;;
 esac

@@ -22,7 +22,7 @@ ln -s sites instances/site
 cd scripts
 ./exe/moead A ../dataset/moead/A/1/                          # 30°, 10 m/s, onepoint, random
 ./exe/moead A ../dataset/moead/A/1/ 30 10 blockswap worst    # escolhe ângulo, vento e operadores
-./batch.sh                                                   # lote: 299 instâncias × 4 configurações × 20 runs, em background
+./batch.sh                                                   # lote: 299 instâncias × 6 configurações × 20 runs, em background
 ```
 
 | Argumento | Valores |
@@ -61,7 +61,7 @@ O resultado é o arquivo Pareto global, salvo a cada 50.000 avaliações até 30
 ├── makeall.sh                     # Compila src/moead e move o executável para scripts/exe/moead
 ├── scripts/
 │   ├── batch.sh                   # Dispara lotes de instâncias em background (nohup)
-│   ├── main.sh                    # Para cada instância do lote, roda as 4 configurações × 20 execuções
+│   ├── main.sh                    # Para cada instância do lote, roda as 6 configurações × 20 execuções
 │   └── smaller_scripts/moead.sh   # Uma execução de uma configuração
 ├── dataset/
 │   ├── result/<inst>/             # Saída dos lotes (não versionada): hv_<configuração>.csv, runs.csv e <configuração>/<run>/

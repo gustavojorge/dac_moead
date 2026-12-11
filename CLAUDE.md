@@ -14,7 +14,7 @@ make -C src/moead rebuild                      # só compila (gera src/moead/moe
 
 cd scripts
 ./exe/moead <inst> <saida/> [<angulo> <vento> [<onepoint|blockswap|blockcopy|uniform|windstrip> [<random|worst|movement> [<semente> [<fixed|random|dqn|dual>]]]]] # padrão: 30°, 10 m/s, onepoint, random, semente do relógio, controlador fixed
-./batch.sh                                     # 299 instâncias × 4 configurações × 20 runs, lotes de 10 em nohup
+./batch.sh                                     # 299 instâncias × 6 configurações × 20 runs, lotes de 10 em nohup
 ```
 
 Não há testes automatizados. Para validar uma mudança, compile e rode uma instância pequena (ex.: `A`) com orçamento reduzido.
@@ -43,7 +43,7 @@ Os arquivos precisam terminar com quebra de linha: o loader faz `pop_back()` da 
 - Headers ficam em `headers/` espelhando `src/`. Um `.cpp` novo precisa entrar em `SRC_FILES` no `Makefile`.
 - `src/agent/agent.py` — agente em Python (PyTorch): Double DQN, agente tabular, buffer compartilhado e transição β(t) para os controladores `dqn` e `dual` (decisões D7 a D16 e D22). Interpretador e caminho do script por `DAC_PYTHON` e `DAC_AGENT_SCRIPT` (padrão `python3` e `../src/agent/agent.py`, relativo a `scripts/`).
 - `src/analysis/` — ferramentas em Python (não usadas na execução): `ablation.py` roda e analisa as configurações, `check_agent.py` e `check_search_state.py` verificam o agente e o estado, e `common.py` reúne compilação de cópias instrumentadas, limites da D5, HV a partir do `decisions.csv` e Wilcoxon pareado. Ver [src/analysis/README.md](src/analysis/README.md).
-- Scripts: `batch.sh` → `main.sh` (4 configurações × 20 runs, pula as concluídas) → `smaller_scripts/moead.sh <inst> <run> <configuração>`, que grava em `dataset/result/<inst>/<configuração>/<run>/`. Ao fim de cada instância, `src/analysis/collect.py` gera `dataset/result/<inst>/hv_<configuração>.csv` (linhas = execuções, colunas = HV a cada 2.000 avaliações) e `runs.csv`.
+- Scripts: `batch.sh` → `main.sh` (6 configurações da D26 × 20 runs, pula as concluídas) → `smaller_scripts/moead.sh <inst> <run> <configuração>`, que grava em `dataset/result/<inst>/<configuração>/<run>/`. Ao fim de cada instância, `src/analysis/collect.py` gera `dataset/result/<inst>/hv_<configuração>.csv` (linhas = execuções, colunas = HV a cada 2.000 avaliações) e `runs.csv`.
 
 ## Invariantes que precisam ser mantidas
 

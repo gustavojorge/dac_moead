@@ -2,7 +2,7 @@
 
 script2="./smaller_scripts/moead.sh"
 collect="../src/analysis/collect.py"
-configurations=(sem_agente dqn_sem_mitigacao aquecimento dual_agent)
+configurations=(sem_agente_onepoint_random sem_agente_blockswap_worst sem_agente_windstrip_worst dqn_sem_mitigacao aquecimento dual_agent)
 runs="${RUNS:-20}"
 result_dir="${RESULT_DIR:-../dataset/result}"
 

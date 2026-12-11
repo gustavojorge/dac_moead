@@ -22,13 +22,14 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D16 | Transições do início da busca: nenhuma é descartada; todas entram no buffer e na tabela desde a primeira decisão | 2026-12-01 | ✅ Decidida |
 | D17 | Filho idêntico a um dos pais: não é avaliado nem contado, nos três crossovers | 2026-12-01 | ✅ Decidida e aplicada |
 | D18 | Conjunto de ações: 2 crossovers (`onepoint`, `blockswap`) × 3 mutações = 6 pares; o BlockCopy fica implementado, mas fora dos experimentos | 2026-12-01 | ✅ Revista na D25 |
-| D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Revista na D24 |
+| D19 | Experimento: 299 instâncias (B–J e 0–290, sem a 240), 3 configurações (sem agente, sem mitigação, Dual-Agent), 20 execuções por instância e configuração | 2026-12-01 | ✅ Revista na D26 |
 | D20 | Vento: um cenário por (instância, execução), o mesmo do artigo do CEC 2026, lido de `scripts/wind_scenarios.txt` | 2026-12-01 | ✅ Decidida e aplicada |
 | D21 | Fórmula do Spacing (feature 4): Spacing de Schott (L1) dividido pela distância média entre vizinhas, levado a [0, 1] por x/(1+x) | 2026-12-01 | ✅ Decidida |
 | D22 | Revisão do estado: sai a diversidade geográfica dos layouts, entra a taxa de entrada no arquivo (5 features); o tabular passa a usar melhora × estagnação | 2026-12-02 | ✅ Decidida |
-| D23 | Resultados e análise estatística: tabela de áreas sob a curva por instância, um Wilcoxon pareado sobre as 299 instâncias para a tese (sem correção) e para o cold start (Holm), tabela de paradas e curvas de HV | 2026-12-11 | ✅ Decidida |
-| D24 | Revisão depois do piloto da fase 5: 4 configurações (entra a DQN sem mitigação), aquecimento aleatório de 5%, recompensa por posto e ordem sorteada da primeira rodada do tabular | 2026-12-11 | ✅ Decidida e aplicada |
+| D23 | Resultados e análise estatística: tabela de áreas sob a curva por instância, um Wilcoxon pareado sobre as 299 instâncias para a tese (sem correção) e para o cold start (Holm), tabela de paradas e curvas de HV | 2026-12-11 | ✅ Revista na D26 |
+| D24 | Revisão depois do piloto da fase 5: 4 configurações (entra a DQN sem mitigação), aquecimento aleatório de 5%, recompensa por posto e ordem sorteada da primeira rodada do tabular | 2026-12-11 | ✅ Revista na D26 |
 | D25 | Terceiro crossover: `windstrip` (Block Swap numa faixa paralela ao vento) entra nas ações, que passam a 3 × 3 = 9 pares; provisório, até a validação em duas instâncias de desenvolvimento | 2026-12-11 | ✅ Decidida e aplicada (provisória) |
+| D26 | Configurações sem agente: três pares fixos (`onepoint` + `random`, `blockswap` + `worst`, `windstrip` + `worst`), totalizando 6 configurações; os grupos da análise passam a ser a tese, o cold start e o agente contra os pares fixos | 2026-12-11 | ✅ Decidida e aplicada |
 
 ---
 
@@ -1143,6 +1144,8 @@ O Tsai e Chiang (2026) atribuem o bom desempenho do DQN deles, em parte, ao *"sm
 
 ## D19. Experimento: instâncias, configurações e execuções
 
+> **Revista na [D26](#d26-configurações-sem-agente-três-pares-fixos):** as configurações sem agente passam a ser três pares fixos, e o grupo 2 da D23 se divide em cold start (2 comparações) e agente contra os pares fixos (3 comparações).
+
 > **Revista na [D24](#d24-revisão-depois-do-piloto-da-fase-5):** são 4 configurações (entra a DQN sem mitigação), o aquecimento aleatório é de 5% e a 344 também é instância de desenvolvimento.
 
 ### Decisão
@@ -1343,6 +1346,8 @@ O teste pode ser refeito com `experiments/pilots/d22_state_features.py`, no comm
 
 ## D23. Resultados e análise estatística
 
+> **Revista na [D26](#d26-configurações-sem-agente-três-pares-fixos):** as configurações sem agente passam a ser três pares fixos, e o grupo 2 da D23 se divide em cold start (2 comparações) e agente contra os pares fixos (3 comparações).
+
 ### Decisão
 
 O experimento final gera exatamente estes resultados:
@@ -1353,12 +1358,13 @@ O experimento final gera exatamente estes resultados:
 
 **2. Grupo 1, a tese.** Dual-Agent × aquecimento aleatório. Um único Wilcoxon pareado sobre as 299 linhas da tabela 1 (uma diferença por instância), com um p e sem correção, por ser um teste só.
 
-**3. Grupo 2, o cold start.** Três comparações na mesma métrica:
+**3. Grupo 2, o cold start.** Duas comparações na mesma métrica:
 - aquecimento aleatório × DQN sem mitigação;
-- Dual-Agent × DQN sem mitigação;
-- Dual-Agent × sem agente.
+- Dual-Agent × DQN sem mitigação.
 
-Um Wilcoxon pareado sobre as 299 instâncias por comparação, com correção de Holm entre os três p.
+Um Wilcoxon pareado sobre as 299 instâncias por comparação, com correção de Holm entre os dois p.
+
+**3b. Grupo 3, o agente contra os pares fixos** (D26). Três comparações na mesma métrica: Dual-Agent × cada uma das configurações sem agente (`onepoint` + `random`, `blockswap` + `worst`, `windstrip` + `worst`). Um Wilcoxon pareado sobre as 299 instâncias por comparação, com Holm entre os três p.
 
 **4. Tabela 2, paradas.** Uma linha por parada (25 mil, 50 mil, 100 mil, 200 mil, 300 mil, 500 mil e 1 milhão de avaliações), com o HV médio de cada configuração naquela parada (média sobre as instâncias das médias das 20 execuções) e o p do Wilcoxon pareado sobre as 299 instâncias para cada comparação. Mostra quando as diferenças aparecem e não decide a tese. As paradas são mais densas no início, onde está o cold start.
 
@@ -1388,6 +1394,8 @@ Encontrados e resumidos pelo Consensus; nenhum conferido no texto completo.
 ---
 
 ## D24. Revisão depois do piloto da fase 5
+
+> **Revista na [D26](#d26-configurações-sem-agente-três-pares-fixos):** as configurações sem agente passam a ser três pares fixos, e o grupo 2 da D23 se divide em cold start (2 comparações) e agente contra os pares fixos (3 comparações).
 
 ### Decisão
 
@@ -1486,6 +1494,49 @@ O `windstrip` teve a maior média com as duas mutações e não perdeu em nenhum
 - [agent.py](../../src/agent/agent.py): `ACTIONS = 9`.
 - [check_agent.py](../../src/analysis/check_agent.py) e [operator_headroom.py](../../src/analysis/operator_headroom.py): os 9 pares.
 - Os pilotos da D24 usaram 6 pares e precisam ser refeitos com 9 na validação.
+
+---
+
+## D26. Configurações sem agente: três pares fixos
+
+### Decisão
+
+O experimento passa de 4 para **6 configurações**:
+
+| # | Configuração (pasta em `dataset/result/<instância>/`) | Controlador | Par |
+|---|---|---|---|
+| 1 | `sem_agente_onepoint_random` | `fixed` | `onepoint` + `random`, o par padrão |
+| 2 | `sem_agente_blockswap_worst` | `fixed` | `blockswap` + `worst` |
+| 3 | `sem_agente_windstrip_worst` | `fixed` | `windstrip` + `worst` |
+| 4 | `dqn_sem_mitigacao` | `dqn`, `DAC_WARMUP=0` | os 9 pares (D25) |
+| 5 | `aquecimento` | `dqn`, `DAC_WARMUP=0.05` | os 9 pares |
+| 6 | `dual_agent` | `dual` | os 9 pares |
+
+A análise (D23) passa a ter três grupos: **grupo 1**, a tese (Dual-Agent × aquecimento, sem correção); **grupo 2**, o cold start (aquecimento e Dual-Agent × DQN sem mitigação, Holm entre 2); **grupo 3**, o agente contra os pares fixos (Dual-Agent × cada configuração sem agente, Holm entre 3).
+
+### Por que
+
+Pedido do orientador: com um só par fixo, o par padrão, não dá para saber se o agente supera uma boa escolha estática de operador. Testar os 9 pares fixos seria o completo, mas custaria 9 configurações a mais. Os dois pares escolhidos são **os melhores pares fixos dos pilotos** da instância A, de desenvolvimento:
+
+| Par fixo | Área sob a curva até 300 mil (A, 20 execuções) | Piloto |
+|---|---|---|
+| `windstrip` + `worst` | 0,8826 | [crossover_candidates.py](../../src/analysis/crossover_candidates.py) |
+| `blockswap` + `worst` | 0,8820 | [operator_headroom.py](../../src/analysis/operator_headroom.py) e crossover_candidates.py |
+| `onepoint` + `random` (padrão) | 0,8748 | ambos |
+
+O `blockswap` + `worst` também combina dois operadores da literatura de WFLOP (Tran et al., 2013; Ju & Liu, 2019). Os pares com `movement` ficaram de fora: perderam para o sorteio em 20 de 20 execuções, e um par fraco não informa nada como referência. O sorteio uniforme entre os 9 pares (controlador `random`) foi considerado e preterido em favor de dois pares fixos.
+
+Os pares fixos foram escolhidos na instância A, de desenvolvimento, então podem ser usados nas instâncias de teste.
+
+### Custo
+
+Seis configurações em vez de quatro: cerca de 50% a mais de tempo de processamento nos lotes, um pouco menos porque as configurações sem agente não rodam o Python.
+
+### Implementação
+
+- [moead.sh](../../scripts/smaller_scripts/moead.sh): as configurações `sem_agente_onepoint_random`, `sem_agente_blockswap_worst` e `sem_agente_windstrip_worst`; [main.sh](../../scripts/main.sh) roda as 6.
+- [collect.py](../../src/analysis/collect.py): gera `hv_<configuração>.csv` para as 6.
+- [ablation.py](../../src/analysis/ablation.py): configurações `1b_blockswap_worst` e `1w_windstrip_worst` e as comparações do Dual-Agent com os três pares fixos.
 
 ---
 

@@ -76,7 +76,7 @@ cd scripts
 | `crossover` | `blockswap` | `onepoint` (padrão), `blockswap` ou `blockcopy`. Só é lido se `ângulo` e `vento` forem passados; outro valor encerra com erro |
 | `mutação` | `worst` | `random` (padrão), `worst` ou `movement`. Só é lido se os quatro argumentos anteriores forem passados; outro valor encerra com erro |
 | `semente` | `7` | Inteiro não negativo que alimenta todos os geradores aleatórios (`rand()` e o `mt19937` do MOEA/D). Só é lido se os cinco argumentos anteriores forem passados. Padrão: o relógio (`time(nullptr)`). A semente usada vai sempre para o `log.txt` |
-| `controlador` | `dual` | Quem escolhe o par (crossover, mutação) a cada 2.000 avaliações: `fixed` (padrão; o crossover e a mutação acima, a execução inteira; configuração 1), `random` (sorteio uniforme entre os 9 pares dos experimentos, D25), `dqn` (configuração 2: sorteio até 30% do orçamento, depois Double DQN) ou `dual` (configuração 3: agente tabular passando o comando à Double DQN até 30% do orçamento). `dqn` e `dual` abrem o agente em Python ([seção 6.1](#61-agente-em-python)). Só é lido se os seis argumentos anteriores forem passados; outro valor encerra com erro |
+| `controlador` | `dual` | Quem escolhe o par (crossover, mutação) a cada 2.000 avaliações: `fixed` (padrão; o crossover e a mutação acima, a execução inteira; configurações 1 a 3 da D26), `random` (sorteio uniforme entre os 9 pares dos experimentos, D25), `dqn` (configurações 4 e 5: Double DQN, depois de um sorteio inicial que dura a fração `DAC_WARMUP` do orçamento, 0 ou 0,05 nos experimentos) ou `dual` (configuração 6: agente tabular passando o comando à Double DQN até 30% do orçamento). `dqn` e `dual` abrem o agente em Python ([seção 6.1](#61-agente-em-python)). Só é lido se os seis argumentos anteriores forem passados; outro valor encerra com erro |
 
 Exemplos com o cenário de vento padrão:
 
@@ -100,12 +100,14 @@ cd scripts
 | Script | O que faz |
 |---|---|
 | [batch.sh](../scripts/batch.sh) | Cria `scripts/logs/` e dispara em background (`nohup`) um `main.sh` para cada lote de 10 instâncias (`STEP`), cobrindo as **299 instâncias de teste** da D19 (B–J e 0–290, sem a 240). Logs em `scripts/logs/batch_*.txt` |
-| [main.sh](../scripts/main.sh) | Para cada instância do lote, roda as **4 configurações** (`sem_agente`, `dqn_sem_mitigacao`, `aquecimento`, `dual_agent`) em **20 execuções** (`RUNS`), chamando `smaller_scripts/moead.sh <instância> <run> <configuração>`. Pula as execuções já concluídas (`Exit status: 0` no `log.txt`), então um lote interrompido pode ser retomado. Ao fim de cada instância, roda [collect.py](../src/analysis/collect.py), que gera as tabelas de HV. Saída em `logs/<instância>.txt` |
+| [main.sh](../scripts/main.sh) | Para cada instância do lote, roda as **6 configurações** da D26 (`sem_agente_onepoint_random`, `sem_agente_blockswap_worst`, `sem_agente_windstrip_worst`, `dqn_sem_mitigacao`, `aquecimento`, `dual_agent`) em **20 execuções** (`RUNS`), chamando `smaller_scripts/moead.sh <instância> <run> <configuração>`. Pula as execuções já concluídas (`Exit status: 0` no `log.txt`), então um lote interrompido pode ser retomado. Ao fim de cada instância, roda [collect.py](../src/analysis/collect.py), que gera as tabelas de HV. Saída em `logs/<instância>.txt` |
 | [moead.sh](../scripts/smaller_scripts/moead.sh) | Traduz a configuração em controlador e variáveis do agente (D24), lê o vento em `wind_scenarios.txt`, executa `./exe/moead` em `dataset/result/<instância>/<configuração>/<run>/` e grava o `log.txt` |
 
 | Configuração | Controlador | `DAC_WARMUP` |
 |---|---|---|
-| `sem_agente` | `fixed` (onepoint + random) | — |
+| `sem_agente_onepoint_random` | `fixed` (onepoint + random) | — |
+| `sem_agente_blockswap_worst` | `fixed` (blockswap + worst) | — |
+| `sem_agente_windstrip_worst` | `fixed` (windstrip + worst) | — |
 | `dqn_sem_mitigacao` | `dqn` | 0 |
 | `aquecimento` | `dqn` | 0,05 |
 | `dual_agent` | `dual` | 0,3 (fim da transição β) |
@@ -159,7 +161,7 @@ Os controladores `dqn` e `dual` abrem [src/agent/agent.py](../src/agent/agent.py
 
 - **Requisitos:** Python 3 com PyTorch e numpy ([requirements.txt](../src/agent/requirements.txt)). A versão para CPU basta: `python3 -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu`.
 - **Variáveis de ambiente:** `DAC_PYTHON` (interpretador; padrão `python3`) e `DAC_AGENT_SCRIPT` (caminho do `agent.py`; padrão `../src/agent/agent.py`, que funciona rodando de `scripts/`).
-- **Recompensa, ordem inicial e aquecimento (D24):** por padrão, o agente recebe o posto do ΔHV entre os 20 anteriores, centrado em 0 (de −0,5 a 0,5), e o tabular testa os pares nunca usados numa ordem sorteada pela semente. `DAC_REWARD=absolute` (ΔHV × 100) e `DAC_FIRST_ORDER=fixed` (começando em onepoint + random) reproduzem a versão anterior. `DAC_WARMUP` é a fração do orçamento do aquecimento aleatório da `dqn` e do fim da transição β da `dual` (padrão 0,3): nos experimentos, `0` na configuração 2 (DQN sem mitigação), `0.05` na 3 (aquecimento aleatório) e o padrão na 4 (Dual-Agent).
+- **Recompensa, ordem inicial e aquecimento (D24):** por padrão, o agente recebe o posto do ΔHV entre os 20 anteriores, centrado em 0 (de −0,5 a 0,5), e o tabular testa os pares nunca usados numa ordem sorteada pela semente. `DAC_REWARD=absolute` (ΔHV × 100) e `DAC_FIRST_ORDER=fixed` (começando em onepoint + random) reproduzem a versão anterior. `DAC_WARMUP` é a fração do orçamento do aquecimento aleatório da `dqn` e do fim da transição β da `dual` (padrão 0,3): nos experimentos, `0` na configuração 4 (DQN sem mitigação), `0.05` na 5 (aquecimento aleatório) e o padrão na 4 (Dual-Agent).
 - **Semente:** o agente recebe a semente da execução e a usa no numpy (`seed + 2`) e no PyTorch (`seed + 3`); com a mesma semente, o `decisions.csv` e as frentes se repetem.
 - **Falhas:** se o agente não responder em 120 s, cair ou não puder ser aberto, a execução encerra com `ERROR: Agent controller: ...`.
 - **Coluna `decided_by` do `decisions.csv`:** `fixed`, `random`, `tabular`, `dqn` ou `explore` (escolha ao acaso pelo ε).

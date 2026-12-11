@@ -93,7 +93,7 @@ Uma DQN começa com pesos aleatórios e o buffer vazio [CEC]. A literatura conto
 
 ### 3.3 Diferença entre as configurações com agente
 
-| | Configuração 2: DQN sem mitigação | Configuração 3: aquecimento aleatório | Configuração 4: Dual-Agent |
+| | Configuração 4: DQN sem mitigação | Configuração 5: aquecimento aleatório | Configuração 6: Dual-Agent |
 |---|---|---|---|
 | Início da busca | A DQN decide desde a primeira decisão, ainda sem treino | Sorteio uniforme entre os 9 pares nos primeiros 5% (D8, D24, D25) | Agente tabular, passando o comando aos poucos para a DQN até 30% (D14) |
 | Conteúdo inicial do buffer | Transições da DQN sem treino | Transições aleatórias | Transições do agente tabular |
@@ -109,12 +109,14 @@ As três só diferem no início da busca, então qualquer diferença entre elas 
 
 | # | Configuração | Pergunta que responde |
 |---|---|---|
-| 1 | **Sem agente**: MOEA/D com `onepoint` + `random` fixos | Usar um agente ajuda em algo? |
-| 2 | **DQN sem mitigação**: a DQN decide desde a primeira decisão | O cold start existe? |
-| 3 | **Aquecimento aleatório**: sorteio nos primeiros 5% e depois a DQN | A mitigação usual da literatura (Tian 2024, com duração revista na D24) |
-| 4 | **Dual-Agent** | A proposta |
+| 1 | **Sem agente**: `onepoint` + `random` fixos (o par padrão) | Usar um agente ajuda em algo? |
+| 2 | **Sem agente**: `blockswap` + `worst` fixos | O agente supera um bom par fixo? |
+| 3 | **Sem agente**: `windstrip` + `worst` fixos (o melhor par fixo dos pilotos) | O agente supera o melhor par fixo? |
+| 4 | **DQN sem mitigação**: a DQN decide desde a primeira decisão | O cold start existe? |
+| 5 | **Aquecimento aleatório**: sorteio nos primeiros 5% e depois a DQN | A mitigação usual da literatura (Tian 2024, com duração revista na D24) |
+| 6 | **Dual-Agent** | A proposta |
 
-Comparação central (grupo 1 da D23): **4 vs 3**. Cold start (grupo 2): 3 vs 2, 4 vs 2 e 4 vs 1. Definidas na D19 e revistas na D24.
+Comparação central (grupo 1 da D23): **6 vs 5**. Cold start (grupo 2): 5 vs 4 e 6 vs 4. Agente contra os pares fixos (grupo 3): 6 vs 1, 6 vs 2 e 6 vs 3. Definidas na D19 e revistas nas D24 e D26.
 
 ### 4.2 Desenho
 
@@ -134,7 +136,7 @@ Num subconjunto pequeno das instâncias de teste:
 | Teste | Variação | Onde |
 |---|---|---|
 | Intervalo de decisão | 8.000 avaliações (valor do RL-DAS) | D3 |
-| Aquecimento aleatório da configuração 3 | 30% do orçamento (o valor de Tian 2024) | D8, D24 |
+| Aquecimento aleatório da configuração 5 | 30% do orçamento (o valor de Tian 2024) | D8, D24 |
 | Exploração | ε do Tian 2024 (alta) nas configurações com agente | D15 |
 | Transição | Alternância até o fim, com β dependente do estado (mais perto do Yousif) | D14 |
 | Recompensa (opcional) | V1: ΔHV + Spacing; V2: nº de soluções que entram no arquivo; V3: ΔHV amplificado no fim | D2 |
@@ -154,7 +156,7 @@ Num subconjunto pequeno das instâncias de teste:
 
 O efeito do cold-start está nos primeiros 30% do orçamento. A **curva de HV**, a área sob ela e o HV com 300 mil e 1 milhão usam o `decisions.csv`, que tem o HV (limites da D5) a cada 2.000 avaliações. Para o IGD e o HV usual do apêndice, que precisam das frentes, o arquivo Pareto é gravado a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (13 arquivos por execução; ~3 GB no experimento da D19, contra ~8 GB com 10.000 avaliações).
 
-**Estatística ([D23](decisoes.md#d23-resultados-e-análise-estatística)):** um Wilcoxon pareado sobre as 299 instâncias (média das 20 execuções por instância e configuração) para a tese, sem correção, e para as três comparações do cold start, com Holm entre elas. Os testes por instância entram só como contagem +/=/−, e a tabela de paradas (25 mil a 1 milhão) mostra quando as diferenças aparecem.
+**Estatística ([D23](decisoes.md#d23-resultados-e-análise-estatística), [D26](decisoes.md#d26-configurações-sem-agente-três-pares-fixos)):** um Wilcoxon pareado sobre as 299 instâncias (média das 20 execuções por instância e configuração) por comparação: a tese sem correção; o cold start (2 comparações) e o agente contra os pares fixos (3 comparações), cada grupo com Holm. Os testes por instância entram só como contagem +/=/−, e a tabela de paradas (25 mil a 1 milhão) mostra quando as diferenças aparecem.
 
 ---
 
@@ -169,7 +171,7 @@ O efeito do cold-start está nos primeiros 30% do orçamento. A **curva de HV**,
 | **1. Interface dos operadores** | Orçamento conferido antes de cada subproblema (problema 6); `evaluate_and_register` ([evaluation.cpp](../../src/moead/src/global_modules/evaluation/evaluation.cpp)) no lugar dos 7 blocos de contagem duplicados; tabela dos 3 crossovers e 3 mutações com assinatura comum ([operators.cpp](../../src/moead/src/global_modules/genetic_operators/operators.cpp), a `worst` recebe o λ e as outras o ignoram); `moead.cpp` pede o par a um controlador a cada 2.000 avaliações ([controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp): `fixed` e `random`, `argv[8]`) | Com o controlador `fixed` e a mesma semente, o código novo gera arquivos idênticos aos do anterior: snapshots de 100 e 200 mil avaliações, layout e `infoRun.txt`, em 6 combinações de instância (A, 240), par e semente | ✅ |
 | **2. Estado e recompensa** | Módulo [search_state.cpp](../../src/moead/src/metaheuristics/moead/modules/search_state.cpp): limites da D5, HV 2D do arquivo, recompensa (D2) e as 5 features da D22, calculados a cada decisão; contadores da janela em `evaluation.cpp` para a taxa de entrada; log `decisions.csv` com estado, recompensa e par de cada decisão | [check_search_state.py](../../src/analysis/check_search_state.py) recalcula tudo em Python a partir do arquivo gravado em cada decisão: as 785 decisões de 8 execuções (A e 240, 2 pares, controladores `fixed` e `random`) conferem, com diferença máxima de 5 × 10⁻¹³. Com o controlador `fixed` e a mesma semente, os snapshots, o layout e o `infoRun.txt` continuam idênticos aos da fase 1 | ✅ |
 | **3. Snapshots densos** | Arquivo Pareto a cada 50.000 avaliações até 300.000 e a cada 100.000 depois ([evaluation.cpp](../../src/moead/src/global_modules/evaluation/evaluation.cpp)); a curva de HV vem do `decisions.csv` (a cada 2.000 avaliações) | Snapshots de 50 e 150 mil gravados; os de 100 e 200 mil, o layout e o `infoRun.txt` idênticos aos da fase 2 com a mesma semente | ✅ |
-| **4. Agentes** | [agent.py](../../src/agent/agent.py) (PyTorch): Double DQN (D7, D15), agente tabular (D9–D13, D22), buffer compartilhado e β(t) (D14); controladores `dqn` (configurações 2 e 3, com `DAC_WARMUP` 0 e 0,05) e `dual` (configuração 4) em [controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp), com pipe, tempo limite e coluna `decided_by` no `decisions.csv` | [check_agent.py](../../src/analysis/check_agent.py), em A e 240 com 200 mil avaliações: a mesma semente repete o `decisions.csv`; quem decide em cada fase e a ordem da tabela inicial seguem as D8, D13 e D14 em todas as decisões; tempo de 1,05 a 1,16× o da configuração 1. Falhas do agente (script ausente, queda no meio, controlador inválido) encerram com erro | ✅ |
+| **4. Agentes** | [agent.py](../../src/agent/agent.py) (PyTorch): Double DQN (D7, D15), agente tabular (D9–D13, D22), buffer compartilhado e β(t) (D14); controladores `dqn` (configurações 4 e 5, com `DAC_WARMUP` 0 e 0,05) e `dual` (configuração 6) em [controller.cpp](../../src/moead/src/metaheuristics/moead/modules/controller.cpp), com pipe, tempo limite e coluna `decided_by` no `decisions.csv` | [check_agent.py](../../src/analysis/check_agent.py), em A e 240 com 200 mil avaliações: a mesma semente repete o `decisions.csv`; quem decide em cada fase e a ordem da tabela inicial seguem as D8, D13 e D14 em todas as decisões; tempo de 1,05 a 1,16× o da configuração 1. Falhas do agente (script ausente, queda no meio, controlador inválido) encerram com erro | ✅ |
 | **5. Piloto nas instâncias de desenvolvimento** | Execuções das configurações em A, 344 e 240, com o vento do CEC ([ablation.py](../../src/analysis/ablation.py)), e dos 6 pares fixos contra o sorteio na A ([operator_headroom.py](../../src/analysis/operator_headroom.py)) | Recompensa por posto, ordem sorteada, DQN sem mitigação e aquecimento de 5% adotados (D24). O cold start existe e cresce com a instância; o Dual-Agent empata com o aquecimento de 5% nas três instâncias (33 de 60 execuções, p = 0,52) | ✅ |
 | **6. Lote e análise** | Lotes no supercomputador; scripts de HV, IGD, Spacing, curvas, testes e frequência das ações | Tabelas e figuras do artigo geradas a partir de `dataset/` | ⏳ |
 

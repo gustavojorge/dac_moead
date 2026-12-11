@@ -11,6 +11,8 @@ from common import REPO, area_under_curve, base_parser, hv_at, prepare, wilcoxon
 
 CONFIGS = [
     ("1_sem_agente", "fixed", {}),
+    ("1b_blockswap_worst", "fixed", {}),
+    ("1w_windstrip_worst", "fixed", {}),
     ("2_aquecimento", "dqn", {"DAC_REWARD": "absolute"}),
     ("3_dual", "dual", {"DAC_REWARD": "absolute", "DAC_FIRST_ORDER": "fixed"}),
     ("2r_aquecimento", "dqn", {"DAC_REWARD": "rank"}),
@@ -19,11 +21,13 @@ CONFIGS = [
     ("4r_sem_mitigacao", "dqn", {"DAC_REWARD": "rank", "DAC_WARMUP": "0"}),
 ]
 AGENT_VARIABLES = ("DAC_REWARD", "DAC_FIRST_ORDER", "DAC_WARMUP")
+FIXED_PAIRS = {"1b_blockswap_worst": ("blockswap", "worst"), "1w_windstrip_worst": ("windstrip", "worst")}
 COMPARISONS = [
     ("3_dual", "2_aquecimento"), ("2_aquecimento", "1_sem_agente"),
     ("2r_aquecimento", "2_aquecimento"), ("3r_dual", "3_dual"),
     ("3r_dual", "2r_aquecimento"), ("2r_aquecimento", "4r_sem_mitigacao"), ("3r_dual", "4r_sem_mitigacao"),
     ("3r_dual", "2r_aquecimento_5"), ("2r_aquecimento_5", "2r_aquecimento"), ("2r_aquecimento_5", "4r_sem_mitigacao"),
+    ("3r_dual", "1_sem_agente"), ("3r_dual", "1b_blockswap_worst"), ("3r_dual", "1w_windstrip_worst"),
 ]
 SNAPSHOTS = [50000, 100000, 150000, 200000, 250000, 300000, 500000, 1000000]
 BUDGET = 1000000
@@ -41,9 +45,10 @@ def run_all(out, binary, instance, runs, workers, labels):
         folder = out / "runs" / instance / label / str(run)
         folder.mkdir(parents=True, exist_ok=True)
         angle, wind = winds[(instance, run)]
+        crossover, mutation = FIXED_PAIRS.get(label, ("onepoint", "random"))
         start = time.time()
         with open(folder / "stdout.txt", "w") as log:
-            code = subprocess.run([str(binary), instance, str(folder) + "/", angle, wind, "onepoint", "random", str(run), controller],
+            code = subprocess.run([str(binary), instance, str(folder) + "/", angle, wind, crossover, mutation, str(run), controller],
                                   cwd=out / "work", stdout=log, stderr=subprocess.STDOUT, env={**base_env, **variables}).returncode
         (folder / "time.txt").write_text(f"{time.time() - start:.1f}\n{code}\n")
         print(f"ok {instance} {label} {run} (código {code}, {time.time() - start:.0f} s)", flush=True)
@@ -61,7 +66,7 @@ def run_all(out, binary, instance, runs, workers, labels):
 def analyze(out, instance):
     base = out / "runs" / instance
     labels = [label for label, *_ in CONFIGS if (base / label).exists()]
-    agents = [label for label in labels if label != "1_sem_agente"]
+    agents = [label for label, controller, _ in CONFIGS if label in labels and controller != "fixed"]
     runs = sorted({int(p.name) for label in labels for p in (base / label).iterdir()})
     print(f"\n######## {instance}: {len(runs)} execuções por configuração ({', '.join(labels)})")
 

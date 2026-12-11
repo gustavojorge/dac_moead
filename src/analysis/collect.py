@@ -4,7 +4,7 @@ from pathlib import Path
 
 from common import hv_at
 
-CONFIGURATIONS = ["sem_agente", "dqn_sem_mitigacao", "aquecimento", "dual_agent"]
+CONFIGURATIONS = ["sem_agente_onepoint_random", "sem_agente_blockswap_worst", "sem_agente_windstrip_worst", "dqn_sem_mitigacao", "aquecimento", "dual_agent"]
 LOG_FIELDS = {"Seed": "seed", "Wind": "wind", "Angle": "angle", "Exit status": "exit_status", "Duration (s)": "duration_s"}
 STEP = 2000
 
