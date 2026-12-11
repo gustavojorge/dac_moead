@@ -2,13 +2,15 @@
 #include "../../../headers/global_modules/genetic_operators/crossover.h"
 #include "../../../headers/global_modules/genetic_operators/block_swap_crossover.h"
 #include "../../../headers/global_modules/genetic_operators/block_copy_crossover.h"
+#include "../../../headers/global_modules/genetic_operators/uniform_crossover.h"
+#include "../../../headers/global_modules/genetic_operators/wind_strip_crossover.h"
 #include "../../../headers/global_modules/genetic_operators/mutation.h"
 #include "../../../headers/global_modules/genetic_operators/worst_turbine_mutation.h"
 #include "../../../headers/global_modules/genetic_operators/movement_mutation.h"
 
 using namespace std;
 
-const vector<string> CROSSOVER_NAMES = {"onepoint", "blockswap", "blockcopy"};
+const vector<string> CROSSOVER_NAMES = {"onepoint", "blockswap", "blockcopy", "uniform", "windstrip"};
 const vector<string> MUTATION_NAMES = {"random", "worst", "movement"};
 
 static void random_mutation_adapter(Solution &solution, double){
@@ -19,7 +21,7 @@ static void movement_mutation_adapter(Solution &solution, double){
   movement_mutation(solution);
 }
 
-static Solution (*const crossover_operators[])(Solution&, Solution&) = {crossover, block_swap_crossover, block_copy_crossover};
+static Solution (*const crossover_operators[])(Solution&, Solution&) = {crossover, block_swap_crossover, block_copy_crossover, uniform_crossover, wind_strip_crossover};
 static void (*const mutation_operators[])(Solution&, double) = {random_mutation_adapter, worst_turbine_mutation, movement_mutation_adapter};
 
 static int find_name(const vector<string> &names, const string &name){

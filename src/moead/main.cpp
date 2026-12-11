@@ -1,6 +1,7 @@
 #include "./headers/main.h"
 #include "./headers/globals.h"
 #include "./headers/metaheuristics/moead/modules/controller.h"
+#include "./headers/global_modules/genetic_operators/operators.h"
 
 #include <iostream>
 #include <string>
@@ -54,8 +55,8 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    if(crossover_type != "onepoint" && crossover_type != "blockswap" && crossover_type != "blockcopy"){
-        cerr << "ERROR: Invalid crossover type: " << crossover_type << " (use onepoint, blockswap or blockcopy)" << endl;
+    if(crossover_index(crossover_type) < 0){
+        cerr << "ERROR: Invalid crossover type: " << crossover_type << " (use onepoint, blockswap, blockcopy, uniform or windstrip)" << endl;
         return 1;
     }
 

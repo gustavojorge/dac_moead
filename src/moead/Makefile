@@ -35,6 +35,8 @@ SRC_FILES = \
     $(CROSS_DIR)/crossover.cpp \
     $(CROSS_DIR)/block_swap_crossover.cpp \
     $(CROSS_DIR)/block_copy_crossover.cpp \
+    $(CROSS_DIR)/uniform_crossover.cpp \
+    $(CROSS_DIR)/wind_strip_crossover.cpp \
     $(SRC_DIR)/global_modules/genetic_operators/operators.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/generate_neighborhood.cpp \
     $(SRC_DIR)/metaheuristics/moead/modules/generate_weight_vectors.cpp \
