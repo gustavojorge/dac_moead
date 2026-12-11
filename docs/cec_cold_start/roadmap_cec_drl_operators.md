@@ -149,12 +149,12 @@ Num subconjunto pequeno das instâncias de teste:
 | **Área sob a curva de HV até 30%** | Média do HV do arquivo (limites da instância, D5; referência (1, 1)) a cada decisão até 300 mil avaliações | Métrica principal: efeito do cold-start (D6) |
 | **HV com 300 mil e 1 milhão** | Mesma régua, no ponto | Secundárias: início da busca e qualidade final (D6) |
 | **HV usual por execução** | Extremos das frentes das configurações na mesma execução, referência 1,1 | Apêndice: mostra que a conclusão não depende da régua |
-| **IGD** | Distância média da frente de referência (não dominada da união de todas as execuções na instância) à frente obtida | Convergência e cobertura |
+| **IGD e IGD+** | Distância média de cada ponto da frente de referência ao ponto mais próximo da frente obtida. A referência é por execução: as não dominadas das frentes das 6 configurações na mesma execução (mesmo vento). Limites da D5 | Complementar ao HV, nas paradas da D23 (D27) |
 | **Spacing** | Schott | Uniformidade |
 | **Curva de HV** | HV em função das avaliações | Efeito do cold-start (início da curva) e qualidade *anytime* |
 | **Uso dos operadores** | Frequência de cada par ao longo das avaliações | Interpretação da política |
 
-O efeito do cold-start está nos primeiros 30% do orçamento. A **curva de HV**, a área sob ela e o HV com 300 mil e 1 milhão usam o `decisions.csv`, que tem o HV (limites da D5) a cada 2.000 avaliações. Para o IGD e o HV usual do apêndice, que precisam das frentes, o arquivo Pareto é gravado a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (13 arquivos por execução; ~3 GB no experimento da D19, contra ~8 GB com 10.000 avaliações).
+O efeito do cold-start está nos primeiros 30% do orçamento. A **curva de HV**, a área sob ela e o HV com 300 mil e 1 milhão usam o `decisions.csv`, que tem o HV (limites da D5) a cada 2.000 avaliações. Para o IGD e o HV usual do apêndice, que precisam das frentes, o arquivo Pareto é gravado em 25.000, a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (14 arquivos por execução; cerca de 5 a 6 GB com as 6 configurações da D26).
 
 **Estatística ([D23](decisoes.md#d23-resultados-e-análise-estatística), [D26](decisoes.md#d26-configurações-sem-agente-três-pares-fixos)):** um Wilcoxon pareado sobre as 299 instâncias (média das 20 execuções por instância e configuração) por comparação: a tese sem correção; o cold start (2 comparações) e o agente contra os pares fixos (3 comparações), cada grupo com Holm. Os testes por instância entram só como contagem +/=/−, e a tabela de paradas (25 mil a 1 milhão) mostra quando as diferenças aparecem.
 

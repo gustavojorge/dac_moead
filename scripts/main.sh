@@ -2,6 +2,7 @@
 
 script2="./smaller_scripts/moead.sh"
 collect="../src/analysis/collect.py"
+igd="../src/analysis/igd.py"
 configurations=(sem_agente_onepoint_random sem_agente_blockswap_worst sem_agente_windstrip_worst dqn_sem_mitigacao aquecimento dual_agent)
 runs="${RUNS:-20}"
 result_dir="${RESULT_DIR:-../dataset/result}"
@@ -41,7 +42,8 @@ for instance in "${batch[@]}"; do
   done
 
   python3 "$collect" "$result_dir/$instance" --runs "$runs" >> "$log_file" 2>&1
-  echo "Collected instance: $instance into $result_dir/$instance/hv_<configuration>.csv"
+  python3 "$igd" "$result_dir/$instance" --runs "$runs" --instances-dir ../instances >> "$log_file" 2>&1
+  echo "Collected instance: $instance into $result_dir/$instance/hv_<configuration>.csv and igd_<configuration>.csv"
 done
 
 echo "All instances in the batch have been processed."

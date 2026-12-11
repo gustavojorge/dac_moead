@@ -7,7 +7,7 @@ static long long window_size = 0;
 static long long window_accepted = 0;
 
 static bool is_snapshot(int evaluations){
-  return evaluations % 100000 == 0 || (evaluations <= 300000 && evaluations % 50000 == 0);
+  return evaluations == 25000 || evaluations % 100000 == 0 || (evaluations <= 300000 && evaluations % 50000 == 0);
 }
 
 bool register_evaluation(Solution &solution){

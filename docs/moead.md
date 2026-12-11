@@ -118,7 +118,7 @@ A variável global `BoundedParetoSet * pareto` ([main.cpp](../src/moead/main.cpp
 - **Toda avaliação** (população inicial, crossover, mutação) chama `pareto->adicionarSol(...)`. O resultado salvo do algoritmo é esse arquivo, e não a população.
 - `adicionarSol` **copia** a solução recebida (o arquivo é dono das cópias) e devolve `true` se ela entrou. Ela é rejeitada se for dominada por ou igual a alguma solução do arquivo. As que ela domina são removidas.
 - **Limite de 300 soluções** (`MAXARCSIZE`). Se o arquivo estiver cheio e a nova solução não dominar nenhuma, sai uma solução da célula mais populosa de um **grid adaptativo** de 32×32 células (5 bits por objetivo, [param.h](../src/moead/headers/adaptative_grid/param.h)).
-- O arquivo é salvo em disco a cada 50.000 avaliações até 300.000 e a cada 100.000 depois ([guia_execucao.md](guia_execucao.md#5-saídas)).
+- O arquivo é salvo em disco em 25.000, a cada 50.000 avaliações até 300.000 e a cada 100.000 depois ([guia_execucao.md](guia_execucao.md#5-saídas)).
 
 O valor de retorno de `adicionarSol` é hoje ignorado pelos operadores, mas é o sinal mais barato de "o operador gerou uma solução não dominada" para a recompensa do agente.
 

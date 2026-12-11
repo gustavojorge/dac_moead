@@ -100,7 +100,7 @@ cd scripts
 | Script | O que faz |
 |---|---|
 | [batch.sh](../scripts/batch.sh) | Cria `scripts/logs/` e dispara em background (`nohup`) um `main.sh` para cada lote de 10 instâncias (`STEP`), cobrindo as **299 instâncias de teste** da D19 (B–J e 0–290, sem a 240). Logs em `scripts/logs/batch_*.txt` |
-| [main.sh](../scripts/main.sh) | Para cada instância do lote, roda as **6 configurações** da D26 (`sem_agente_onepoint_random`, `sem_agente_blockswap_worst`, `sem_agente_windstrip_worst`, `dqn_sem_mitigacao`, `aquecimento`, `dual_agent`) em **20 execuções** (`RUNS`), chamando `smaller_scripts/moead.sh <instância> <run> <configuração>`. Pula as execuções já concluídas (`Exit status: 0` no `log.txt`), então um lote interrompido pode ser retomado. Ao fim de cada instância, roda [collect.py](../src/analysis/collect.py), que gera as tabelas de HV. Saída em `logs/<instância>.txt` |
+| [main.sh](../scripts/main.sh) | Para cada instância do lote, roda as **6 configurações** da D26 (`sem_agente_onepoint_random`, `sem_agente_blockswap_worst`, `sem_agente_windstrip_worst`, `dqn_sem_mitigacao`, `aquecimento`, `dual_agent`) em **20 execuções** (`RUNS`), chamando `smaller_scripts/moead.sh <instância> <run> <configuração>`. Pula as execuções já concluídas (`Exit status: 0` no `log.txt`), então um lote interrompido pode ser retomado. Ao fim de cada instância, roda [collect.py](../src/analysis/collect.py), que gera as tabelas de HV, e [igd.py](../src/analysis/igd.py), que gera as de IGD. Saída em `logs/<instância>.txt` |
 | [moead.sh](../scripts/smaller_scripts/moead.sh) | Traduz a configuração em controlador e variáveis do agente (D24), lê o vento em `wind_scenarios.txt`, executa `./exe/moead` em `dataset/result/<instância>/<configuração>/<run>/` e grava o `log.txt` |
 
 | Configuração | Controlador | `DAC_WARMUP` |
@@ -122,6 +122,8 @@ Variáveis opcionais: `RUNS` (padrão 20), `STEP` (instâncias por lote, padrão
 dataset/result/
 └── <instância>/
     ├── hv_<configuração>.csv  # uma por configuração: linhas = execuções, colunas = 2.000, 4.000, …, 1.000.000 avaliações, valores = HV
+    ├── igd_<configuração>.csv # uma por configuração: linhas = execuções, colunas = os 14 pontos de parada, valores = IGD (igd.py, D27)
+    ├── igdplus_<configuração>.csv  # o mesmo, com o IGD+
     ├── runs.csv               # uma linha por execução: semente, vento, ângulo, estado de saída, duração e nº de decisões
     └── <configuração>/<run>/  # arquivos de cada execução (tabela abaixo)
 ```
@@ -135,7 +137,7 @@ Em cada `dataset/result/<instância>/<configuração>/<run>/`:
 | `log.txt` | Escrito pelo `moead.sh`: instância, run, configuração, controlador, semente, vento, ângulo, variáveis do agente (`DAC_WARMUP`, `DAC_REWARD`, `DAC_FIRST_ORDER`), a saída do programa, o tempo (`time`), o estado de saída e a duração em segundos |
 | `infoRun.txt` | Por geração: avaliações acumuladas e tamanho do arquivo Pareto |
 | `decisions.csv` | Uma linha por decisão do controlador (a cada 2.000 avaliações, ~500 por execução) e uma final: número da decisão, avaliações, HV do arquivo (limites da D5), `reward` (ΔHV desde a decisão anterior), `agent_reward` (a recompensa que o agente recebeu por essa janela, o posto do ΔHV da D24; vazia sem agente), contador de estagnação, as 5 features do estado (D22: `fe`, `stagnation`, `log_dhv`, `spacing`, `entry_rate`), o par escolhido para a janela seguinte e quem decidiu (`decided_by`; `-` na linha final) |
-| `<inst>_moead_<N>.txt` | Arquivo Pareto a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (`N = 50000, 100000, 150000, …, 300000, 400000, …, 1000000`). Cada linha: `custo potência` (custo em valor absoluto) |
+| `<inst>_moead_<N>.txt` | Arquivo Pareto em 25.000, a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (`N = 25000, 50000, 100000, …, 300000, 400000, …, 1000000`, 14 arquivos). É a entrada do IGD. Cada linha: `custo potência` (custo em valor absoluto) |
 | `<inst>_moead_layout.txt` | Gerado na avaliação 1.000.000: coordenadas `x y` das turbinas móveis de cada solução do arquivo, com uma linha em branco entre soluções |
 
 **Resultados de referência:** `dataset/reference/moead/` tem as 20 execuções das instâncias A, 172, 240 e 456, com a mesma estrutura. Foram gerados por uma versão anterior, que **sorteava o vento da rosa dos ventos** (ex.: A/run 1 → 13 m/s, 330°), antes da correção dos ids repetidos (C5 em [problemas_conhecidos.md](problemas_conhecidos.md)). **Não são comparáveis** com o código atual. Ficam fora de `dataset/result/` para que o lote não os sobrescreva.
