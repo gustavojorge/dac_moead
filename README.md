@@ -22,7 +22,7 @@ ln -s sites instances/site
 cd scripts
 ./exe/moead A ../dataset/moead/A/1/                          # 30°, 10 m/s, onepoint, random
 ./exe/moead A ../dataset/moead/A/1/ 30 10 blockswap worst    # escolhe ângulo, vento e operadores
-./batch.sh                                                   # lote: 20 runs por instância, em background
+./batch.sh                                                   # lote: 299 instâncias × 4 configurações × 20 runs, em background
 ```
 
 | Argumento | Valores |
@@ -34,7 +34,7 @@ cd scripts
 | `<semente>` | Inteiro; padrão: o relógio. Vai para o `log.txt` |
 | `<controlador>` | `fixed` (padrão), `random` (sorteia um dos 6 pares a cada 2.000 avaliações), `dqn` (início aleatório + Double DQN) ou `dual` (Dual-Agent); os dois últimos precisam de Python com PyTorch ([guia_execucao.md](docs/guia_execucao.md#61-agente-em-python)) |
 
-O resultado é o arquivo Pareto global, salvo a cada 50.000 avaliações até 300.000 e a cada 100.000 depois, em `dataset/moead/<inst>/<run>/`, junto com o `decisions.csv` (estado, recompensa e par de cada decisão). O orçamento é de 1.000.000 avaliações (~4 min na instância A).
+O resultado é o arquivo Pareto global, salvo a cada 50.000 avaliações até 300.000 e a cada 100.000 depois, em `dataset/result/<inst>/<configuração>/<run>/`, junto com o `decisions.csv` (estado, recompensa e par de cada decisão). Ao fim de cada instância, `dataset/result/<inst>/hv_<configuração>.csv` reúne o HV de cada execução a cada 2.000 avaliações. O orçamento é de 1.000.000 avaliações (~4 min na instância A).
 
 ---
 
@@ -61,13 +61,14 @@ O resultado é o arquivo Pareto global, salvo a cada 50.000 avaliações até 30
 ├── makeall.sh                     # Compila src/moead e move o executável para scripts/exe/moead
 ├── scripts/
 │   ├── batch.sh                   # Dispara lotes de instâncias em background (nohup)
-│   ├── main.sh                    # Para cada instância do lote, roda 20 execuções
-│   └── smaller_scripts/           # create_folders.sh e moead.sh
+│   ├── main.sh                    # Para cada instância do lote, roda as 4 configurações × 20 execuções
+│   └── smaller_scripts/moead.sh   # Uma execução de uma configuração
 ├── dataset/
-│   ├── moead/<inst>/<run>/        # Saída das execuções (não versionada)
+│   ├── result/<inst>/             # Saída dos lotes (não versionada): hv_<configuração>.csv, runs.csv e <configuração>/<run>/
 │   └── reference/moead/           # Resultados de referência (A, 172, 240, 456), não comparáveis com o código atual
 ├── docs/                          # Documentação (tabela acima)
-├── experiments/pilots/            # Scripts que refazem os testes pilotos das decisões (docs/cec_cold_start/decisoes.md)
+├── src/agent/agent.py             # Agente DRL (Double DQN, tabular e Dual-Agent) dos controladores dqn e dual
+├── src/analysis/                  # Ferramentas em Python para rodar configurações, verificar o código e analisar os resultados
 └── src/moead/
     ├── main.cpp                   # Ponto de entrada: lê a instância e chama moead()
     ├── instance_info.cpp          # Leitura da instância, curvas das turbinas, turbinas fixas

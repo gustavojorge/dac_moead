@@ -6,6 +6,7 @@
 #include <random>
 #include <fstream>
 #include <iomanip>
+#include <cmath>
 
 #include "../../../headers/global_modules/generate_initial_population/population.h"
 #include "../../../headers/global_modules/generate_initial_population/generate_rSolution.h"
@@ -32,8 +33,12 @@
 
 using namespace std;
 
-static void log_decision(ofstream &decisions, int decision, const SearchState &state, const string &crossover_name, const string &mutation_name, const string &source){
-  decisions << decision << "," << countRevalue << "," << state.hypervolume << "," << state.reward << "," << state.stagnation;
+static void log_decision(ofstream &decisions, int decision, const SearchState &state, double agent_reward, const string &crossover_name, const string &mutation_name, const string &source){
+  decisions << decision << "," << countRevalue << "," << state.hypervolume << "," << state.reward << ",";
+  if(!isnan(agent_reward)){
+    decisions << agent_reward;
+  }
+  decisions << "," << state.stagnation;
   for(double feature : state.features){
     decisions << "," << feature;
   }
@@ -79,7 +84,7 @@ void moead(vector<Solution>& population){
 
   // Step 2.0: The controller chooses the (crossover, mutation) pair every DECISION_INTERVAL evaluations
   ofstream decisions(root_folder + "decisions.csv");
-  decisions << setprecision(12) << "decision,evaluations,hypervolume,reward,stagnation_count";
+  decisions << setprecision(12) << "decision,evaluations,hypervolume,reward,agent_reward,stagnation_count";
   for(const string &name : STATE_FEATURE_NAMES){
     decisions << "," << name;
   }
@@ -91,7 +96,7 @@ void moead(vector<Solution>& population){
   SearchState state = search_state_measure(true);
   ControllerChoice choice = controller_decide(state);
   pair<int, int> action = choice.pair;
-  log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
+  log_decision(decisions, decision, state, choice.agent_reward, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
   int last_decision = countRevalue;
 
   while (countRevalue < stop_criteria) {
@@ -101,7 +106,7 @@ void moead(vector<Solution>& population){
       state = search_state_measure(false);
       choice = controller_decide(state);
       action = choice.pair;
-      log_decision(decisions, decision, state, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
+      log_decision(decisions, decision, state, choice.agent_reward, CROSSOVER_NAMES[action.first], MUTATION_NAMES[action.second], choice.source);
       last_decision = countRevalue;
     }
 
@@ -180,8 +185,8 @@ void moead(vector<Solution>& population){
 
   decision++;
   state = search_state_measure(false);
-  log_decision(decisions, decision, state, "-", "-", "-");
+  double final_reward = controller_finish(state);
+  log_decision(decisions, decision, state, final_reward, "-", "-", "-");
   decisions.close();
-  controller_finish(state);
 
 }

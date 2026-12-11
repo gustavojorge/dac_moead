@@ -13,11 +13,12 @@ extern std::string controller_type;
 struct ControllerChoice {
   std::pair<int, int> pair;
   std::string source;
+  double agent_reward;
 };
 
 bool controller_is_valid(const std::string &type);
 void controller_init();
 ControllerChoice controller_decide(const SearchState &state);
-void controller_finish(const SearchState &state);
+double controller_finish(const SearchState &state);
 
 #endif

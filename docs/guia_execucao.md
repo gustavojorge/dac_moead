@@ -99,28 +99,44 @@ cd scripts
 
 | Script | O que faz |
 |---|---|
-| [batch.sh](../scripts/batch.sh) | Roda `create_folders.sh`, cria `scripts/logs/` e dispara **52 processos em background** com `nohup`: um para A–J + 0, cinquenta lotes de 10 instâncias (1–500) e um para 501–505. Logs em `scripts/logs/batch_*.txt` |
-| [main.sh](../scripts/main.sh) | Roda **20 execuções** de cada instância do lote, chamando `smaller_scripts/moead.sh <instância> <run>`, e acrescenta a saída a `logs/<instância>.txt` |
-| [moead.sh](../scripts/smaller_scripts/moead.sh) | Executa `./exe/moead <instância> ../dataset/moead/<instância>/<run>/` e grava a saída, com o tempo (`time`), em `log.txt` na mesma pasta |
-| [create_folders.sh](../scripts/smaller_scripts/create_folders.sh) | Cria `dataset/moead/{A..J,0..505}/{1..20}/`. Não faz nada se `dataset/moead` já existir, mas o `mkdir -p` do `moead.sh` cobre esse caso |
+| [batch.sh](../scripts/batch.sh) | Cria `scripts/logs/` e dispara em background (`nohup`) um `main.sh` para cada lote de 10 instâncias (`STEP`), cobrindo as **299 instâncias de teste** da D19 (B–J e 0–290, sem a 240). Logs em `scripts/logs/batch_*.txt` |
+| [main.sh](../scripts/main.sh) | Para cada instância do lote, roda as **4 configurações** (`sem_agente`, `dqn_sem_mitigacao`, `aquecimento`, `dual_agent`) em **20 execuções** (`RUNS`), chamando `smaller_scripts/moead.sh <instância> <run> <configuração>`. Pula as execuções já concluídas (`Exit status: 0` no `log.txt`), então um lote interrompido pode ser retomado. Ao fim de cada instância, roda [collect.py](../src/analysis/collect.py), que gera as tabelas de HV. Saída em `logs/<instância>.txt` |
+| [moead.sh](../scripts/smaller_scripts/moead.sh) | Traduz a configuração em controlador e variáveis do agente (D24), lê o vento em `wind_scenarios.txt`, executa `./exe/moead` em `dataset/result/<instância>/<configuração>/<run>/` e grava o `log.txt` |
 
-Não existe `run.sh` no repositório: a cadeia é `batch.sh` → `main.sh` → `smaller_scripts/moead.sh`. Para rodar outro operador em lote, é preciso passar os argumentos 3 a 6 no `moead.sh`.
+| Configuração | Controlador | `DAC_WARMUP` |
+|---|---|---|
+| `sem_agente` | `fixed` (onepoint + random) | — |
+| `dqn_sem_mitigacao` | `dqn` | 0 |
+| `aquecimento` | `dqn` | 0,05 |
+| `dual_agent` | `dual` | 0,3 (fim da transição β) |
+
+Variáveis opcionais: `RUNS` (padrão 20), `STEP` (instâncias por lote, padrão 10), `RESULT_DIR` (padrão `../dataset/result`) e `MOEAD_EXE` (padrão `./exe/moead`). Para rodar uma instância só: `./main.sh A`.
 
 ---
 
 ## 5. Saídas
 
-Em `dataset/moead/<inst>/<run>/`:
+```
+dataset/result/
+└── <instância>/
+    ├── hv_<configuração>.csv  # uma por configuração: linhas = execuções, colunas = 2.000, 4.000, …, 1.000.000 avaliações, valores = HV
+    ├── runs.csv               # uma linha por execução: semente, vento, ângulo, estado de saída, duração e nº de decisões
+    └── <configuração>/<run>/  # arquivos de cada execução (tabela abaixo)
+```
+
+Cada célula de `hv_<configuração>.csv` é o HV da última decisão até aquele número de avaliações (as decisões caem no fim da geração que passa de 2.000, em 2.193, 4.254…, e a grade alinha as execuções). Essas tabelas são a fonte das tabelas e gráficos da [D23](cec_cold_start/decisoes.md#d23-resultados-e-análise-estatística): a área sob a curva até 30% é a média das 150 primeiras colunas de cada linha, e as paradas são colunas. O detalhe de cada decisão fica no `decisions.csv` de cada execução. Para refazer as tabelas: `python3 src/analysis/collect.py dataset/result/<instância>`.
+
+Em cada `dataset/result/<instância>/<configuração>/<run>/`:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `log.txt` | Escrito pelo `moead.sh`: instância, run, nº de subproblemas, vizinhos, turbinas fixas e móveis, vento, ângulo, crossover, mutação e tempo (`time`) |
+| `log.txt` | Escrito pelo `moead.sh`: instância, run, configuração, controlador, semente, vento, ângulo, variáveis do agente (`DAC_WARMUP`, `DAC_REWARD`, `DAC_FIRST_ORDER`), a saída do programa, o tempo (`time`), o estado de saída e a duração em segundos |
 | `infoRun.txt` | Por geração: avaliações acumuladas e tamanho do arquivo Pareto |
-| `decisions.csv` | Uma linha por decisão do controlador (a cada 2.000 avaliações) e uma final: número da decisão, avaliações, HV do arquivo (limites da D5), recompensa (ΔHV desde a decisão anterior), contador de estagnação, as 5 features do estado (D22) e o par escolhido para a janela seguinte (`-` na linha final) |
+| `decisions.csv` | Uma linha por decisão do controlador (a cada 2.000 avaliações, ~500 por execução) e uma final: número da decisão, avaliações, HV do arquivo (limites da D5), `reward` (ΔHV desde a decisão anterior), `agent_reward` (a recompensa que o agente recebeu por essa janela, o posto do ΔHV da D24; vazia sem agente), contador de estagnação, as 5 features do estado (D22: `fe`, `stagnation`, `log_dhv`, `spacing`, `entry_rate`), o par escolhido para a janela seguinte e quem decidiu (`decided_by`; `-` na linha final) |
 | `<inst>_moead_<N>.txt` | Arquivo Pareto a cada 50.000 avaliações até 300.000 e a cada 100.000 depois (`N = 50000, 100000, 150000, …, 300000, 400000, …, 1000000`). Cada linha: `custo potência` (custo em valor absoluto) |
 | `<inst>_moead_layout.txt` | Gerado na avaliação 1.000.000: coordenadas `x y` das turbinas móveis de cada solução do arquivo, com uma linha em branco entre soluções |
 
-**Resultados de referência:** `dataset/reference/moead/` tem as 20 execuções das instâncias A, 172, 240 e 456, com a mesma estrutura. Foram gerados por uma versão anterior, que **sorteava o vento da rosa dos ventos** (ex.: A/run 1 → 13 m/s, 330°), antes da correção dos ids repetidos (C5 em [problemas_conhecidos.md](problemas_conhecidos.md)). **Não são comparáveis** com o código atual. Ficam fora de `dataset/moead/` para que o lote não os sobrescreva.
+**Resultados de referência:** `dataset/reference/moead/` tem as 20 execuções das instâncias A, 172, 240 e 456, com a mesma estrutura. Foram gerados por uma versão anterior, que **sorteava o vento da rosa dos ventos** (ex.: A/run 1 → 13 m/s, 330°), antes da correção dos ids repetidos (C5 em [problemas_conhecidos.md](problemas_conhecidos.md)). **Não são comparáveis** com o código atual. Ficam fora de `dataset/result/` para que o lote não os sobrescreva.
 
 ---
 
@@ -143,6 +159,7 @@ Os controladores `dqn` e `dual` abrem [src/agent/agent.py](../src/agent/agent.py
 
 - **Requisitos:** Python 3 com PyTorch e numpy ([requirements.txt](../src/agent/requirements.txt)). A versão para CPU basta: `python3 -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu`.
 - **Variáveis de ambiente:** `DAC_PYTHON` (interpretador; padrão `python3`) e `DAC_AGENT_SCRIPT` (caminho do `agent.py`; padrão `../src/agent/agent.py`, que funciona rodando de `scripts/`).
+- **Recompensa, ordem inicial e aquecimento (D24):** por padrão, o agente recebe o posto do ΔHV entre os 20 anteriores, centrado em 0 (de −0,5 a 0,5), e o tabular testa os pares nunca usados numa ordem sorteada pela semente. `DAC_REWARD=absolute` (ΔHV × 100) e `DAC_FIRST_ORDER=fixed` (começando em onepoint + random) reproduzem a versão anterior. `DAC_WARMUP` é a fração do orçamento do aquecimento aleatório da `dqn` e do fim da transição β da `dual` (padrão 0,3): nos experimentos, `0` na configuração 2 (DQN sem mitigação), `0.05` na 3 (aquecimento aleatório) e o padrão na 4 (Dual-Agent).
 - **Semente:** o agente recebe a semente da execução e a usa no numpy (`seed + 2`) e no PyTorch (`seed + 3`); com a mesma semente, o `decisions.csv` e as frentes se repetem.
 - **Falhas:** se o agente não responder em 120 s, cair ou não puder ser aberto, a execução encerra com `ERROR: Agent controller: ...`.
 - **Coluna `decided_by` do `decisions.csv`:** `fixed`, `random`, `tabular`, `dqn` ou `explore` (escolha ao acaso pelo ε).

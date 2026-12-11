@@ -1,6 +1,10 @@
 #!/bin/bash
 
 script2="./smaller_scripts/moead.sh"
+collect="../src/analysis/collect.py"
+configurations=(sem_agente dqn_sem_mitigacao aquecimento dual_agent)
+runs="${RUNS:-20}"
+result_dir="${RESULT_DIR:-../dataset/result}"
 
 batch=("$@")
 
@@ -11,25 +15,33 @@ fi
 
 echo "Using batch: ${batch[@]}"
 
+mkdir -p ./logs
+
 for instance in "${batch[@]}"; do
+  log_file="./logs/${instance}.txt"
 
-  for i in {1..20}; do
-    log_file="./logs/${instance}.txt"
+  for ((i = 1; i <= runs; i++)); do
+    for configuration in "${configurations[@]}"; do
+      run_log="$result_dir/$instance/$configuration/$i/log.txt"
 
-    echo "Using instance: $instance, Run: $i"
-    echo "Appending to log file: $log_file"
+      if [ -f "$run_log" ] && grep -q "^Exit status: 0$" "$run_log"; then
+        echo "Skipping instance: $instance, Run: $i, Configuration: $configuration (already finished)"
+        continue
+      fi
 
-    # Appending logs to the file
-    {
-      echo "Running MOEAD with instance $instance, Run: $i"
-      bash "$script2" "$instance" "$i"
+      {
+        echo "Running MOEAD with instance $instance, Run: $i, Configuration: $configuration"
+        bash "$script2" "$instance" "$i" "$configuration"
+        echo "MOEAD has been executed for instance: $instance, Run: $i, Configuration: $configuration."
+        echo "---------------------------------------------"
+      } >> "$log_file" 2>&1
 
-      echo "MOEAD has been executed for instance: $instance, Run: $i."
-      echo "---------------------------------------------"
-    } >> "$log_file" 2>&1
-
-    echo "Finished instance: $instance, Run: $i. Logs appended to $log_file."
+      echo "Finished instance: $instance, Run: $i, Configuration: $configuration. Logs appended to $log_file."
+    done
   done
+
+  python3 "$collect" "$result_dir/$instance" --runs "$runs" >> "$log_file" 2>&1
+  echo "Collected instance: $instance into $result_dir/$instance/hv_<configuration>.csv"
 done
 
 echo "All instances in the batch have been processed."

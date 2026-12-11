@@ -1,5 +1,6 @@
 #include "../../../../headers/metaheuristics/moead/modules/controller.h"
 #include "../../../../headers/global_modules/genetic_operators/operators.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <iomanip>
@@ -126,7 +127,7 @@ void controller_init(){
 ControllerChoice controller_decide(const SearchState &state){
   if(controller_type == "random"){
     uniform_int_distribution<> dis(0, experiment_pairs.size() - 1);
-    return {experiment_pairs[dis(controller_gen)], "random"};
+    return {experiment_pairs[dis(controller_gen)], "random", NAN};
   }
 
   if(uses_agent()){
@@ -135,22 +136,24 @@ ControllerChoice controller_decide(const SearchState &state){
 
     istringstream answer(read_agent_line());
     int action;
-    string source;
-    if(!(answer >> action >> source) || action < 0 || action >= (int) experiment_pairs.size()){
+    string source, reward_text;
+    if(!(answer >> action >> source >> reward_text) || action < 0 || action >= (int) experiment_pairs.size()){
       agent_failure("invalid answer");
     }
-    return {experiment_pairs[action], source};
+    return {experiment_pairs[action], source, stod(reward_text)};
   }
 
-  return {{crossover_index(crossover_type), mutation_index(mutation_type)}, "fixed"};
+  return {{crossover_index(crossover_type), mutation_index(mutation_type)}, "fixed", NAN};
 }
 
-void controller_finish(const SearchState &state){
+double controller_finish(const SearchState &state){
   if(!uses_agent()){
-    return;
+    return NAN;
   }
 
   fprintf(agent_input, "%s\n", agent_message("end", state).c_str());
+  fflush(agent_input);
+  string final_reward = read_agent_line();
   fclose(agent_input);
   agent_input = nullptr;
 
@@ -161,4 +164,5 @@ void controller_finish(const SearchState &state){
     cerr << "ERROR: Agent controller: the agent process exited with an error" << endl;
     exit(1);
   }
+  return stod(final_reward);
 }
