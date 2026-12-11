@@ -112,7 +112,7 @@ cd scripts
 | `aquecimento` | `dqn` | 0,05 |
 | `dual_agent` | `dual` | 0,3 (fim da transição β) |
 
-Variáveis opcionais: `RUNS` (padrão 20), `STEP` (instâncias por lote, padrão 10), `RESULT_DIR` (padrão `../dataset/result`) e `MOEAD_EXE` (padrão `./exe/moead`). Para rodar uma instância só: `./main.sh A`.
+Variáveis opcionais: `RUNS` (padrão 20), `JOBS` (execuções simultâneas dentro de cada `main.sh`, padrão 1; por exemplo, `JOBS=11 ./main.sh A 342 240` numa máquina de 12 núcleos), `STEP` (instâncias por lote, padrão 10), `RESULT_DIR` (padrão `../dataset/result`) e `MOEAD_EXE` (padrão `./exe/moead`). Para rodar uma instância só: `./main.sh A`.
 
 ---
 
@@ -121,14 +121,13 @@ Variáveis opcionais: `RUNS` (padrão 20), `STEP` (instâncias por lote, padrão
 ```
 dataset/result/
 └── <instância>/
-    ├── hv_<configuração>.csv  # uma por configuração: linhas = execuções, colunas = 2.000, 4.000, …, 1.000.000 avaliações, valores = HV
-    ├── igd_<configuração>.csv # uma por configuração: linhas = execuções, colunas = os 14 pontos de parada, valores = IGD (igd.py, D27)
-    ├── igdplus_<configuração>.csv  # o mesmo, com o IGD+
+    ├── hv/hv_<configuração>.csv        # uma por configuração: linhas = execuções, colunas = 2.000, 4.000, …, 1.000.000 avaliações, valores = HV
+    ├── igd/igd_<configuração>.csv      # uma por configuração: linhas = execuções, colunas = os 14 pontos de parada, valores = IGD (igd.py, D27)
     ├── runs.csv               # uma linha por execução: semente, vento, ângulo, estado de saída, duração e nº de decisões
     └── <configuração>/<run>/  # arquivos de cada execução (tabela abaixo)
 ```
 
-Cada célula de `hv_<configuração>.csv` é o HV da última decisão até aquele número de avaliações (as decisões caem no fim da geração que passa de 2.000, em 2.193, 4.254…, e a grade alinha as execuções). Essas tabelas são a fonte das tabelas e gráficos da [D23](cec_cold_start/decisoes.md#d23-resultados-e-análise-estatística): a área sob a curva até 30% é a média das 150 primeiras colunas de cada linha, e as paradas são colunas. O detalhe de cada decisão fica no `decisions.csv` de cada execução. Para refazer as tabelas: `python3 src/analysis/collect.py dataset/result/<instância>`.
+Cada célula de `hv/hv_<configuração>.csv` é o HV da última decisão até aquele número de avaliações (as decisões caem no fim da geração que passa de 2.000, em 2.193, 4.254…, e a grade alinha as execuções). As tabelas de HV são a fonte das tabelas e gráficos da [D23](cec_cold_start/decisoes.md#d23-resultados-e-análise-estatística): a área sob a curva até 30% é a média das 150 primeiras colunas de cada linha, e as paradas são colunas. O detalhe de cada decisão fica no `decisions.csv` de cada execução. Para refazer as tabelas: `python3 src/analysis/collect.py dataset/result/<instância>`.
 
 Em cada `dataset/result/<instância>/<configuração>/<run>/`:
 

@@ -38,14 +38,12 @@ def normalize(points, bounds):
 
 def igd(front, reference):
     difference = front[None, :, :] - reference[:, None, :]
-    plain = np.sqrt((difference ** 2).sum(axis=2)).min(axis=1).mean()
-    plus = np.sqrt((np.maximum(difference, 0.0) ** 2).sum(axis=2)).min(axis=1).mean()
-    return plain, plus
+    return np.sqrt((difference ** 2).sum(axis=2)).min(axis=1).mean()
 
 
 def compute(instance_dir, instances_dir, runs):
     instance = instance_dir.name
-    rows = {configuration: {"igd": [], "igdplus": []} for configuration in CONFIGURATIONS}
+    rows = {configuration: [] for configuration in CONFIGURATIONS}
     for run in range(1, runs + 1):
         run_dirs = [instance_dir / configuration / str(run) for configuration in CONFIGURATIONS]
         wind = read_wind(run_dirs)
@@ -64,33 +62,26 @@ def compute(instance_dir, instances_dir, runs):
         reference = normalize(non_dominated([p for front in fronts.values() for p in front]), bounds)
 
         for configuration in CONFIGURATIONS:
-            plain_row, plus_row = [run], [run]
+            row = [run]
             for e in CHECKPOINTS:
                 front = fronts.get((configuration, e))
-                if front:
-                    plain, plus = igd(normalize(front, bounds), reference)
-                    plain_row.append(f"{plain:.6g}")
-                    plus_row.append(f"{plus:.6g}")
-                else:
-                    plain_row.append("")
-                    plus_row.append("")
-            if any(cell != "" for cell in plain_row[1:]):
-                rows[configuration]["igd"].append(plain_row)
-                rows[configuration]["igdplus"].append(plus_row)
+                row.append(f"{igd(normalize(front, bounds), reference):.6g}" if front else "")
+            if any(cell != "" for cell in row[1:]):
+                rows[configuration].append(row)
 
-    for configuration, metrics in rows.items():
-        for metric, metric_rows in metrics.items():
-            if metric_rows:
-                with open(instance_dir / f"{metric}_{configuration}.csv", "w", newline="") as f:
-                    writer = csv.writer(f)
-                    writer.writerow(["run"] + CHECKPOINTS)
-                    writer.writerows(metric_rows)
-    counts = ", ".join(f"{c} {len(rows[c]['igd'])}" for c in CONFIGURATIONS)
-    print(f"{instance}: IGD e IGD+ por execução em igd_<configuração>.csv e igdplus_<configuração>.csv ({counts})")
+    for configuration, configuration_rows in rows.items():
+        if configuration_rows:
+            (instance_dir / "igd").mkdir(exist_ok=True)
+            with open(instance_dir / "igd" / f"igd_{configuration}.csv", "w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(["run"] + CHECKPOINTS)
+                writer.writerows(configuration_rows)
+    counts = ", ".join(f"{c} {len(rows[c])}" for c in CONFIGURATIONS)
+    print(f"{instance}: IGD por execução em igd/igd_<configuração>.csv ({counts})")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Calcula o IGD e o IGD+ das frentes salvas em cada ponto de parada, com uma frente de referência por execução (as 6 configurações da mesma execução) e os limites da instância no vento da execução (D5)")
+    parser = argparse.ArgumentParser(description="Calcula o IGD das frentes salvas em cada ponto de parada, com uma frente de referência por execução (as 6 configurações da mesma execução) e os limites da instância no vento da execução (D5)")
     parser.add_argument("instance_dirs", nargs="+", type=Path, help="pastas dataset/result/<instância>")
     parser.add_argument("--instances-dir", type=Path, default=Path(os.environ.get("WFLOP_INSTANCES", REPO / "instances")), help="pasta com site/ (ou sites/) e wtg/")
     parser.add_argument("--runs", type=int, default=20, help="execuções por configuração")

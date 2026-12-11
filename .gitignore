@@ -6,3 +6,4 @@ scripts/exe/
 scripts/logs/
 dataset/result/
 dataset/pilot_*
+instances/

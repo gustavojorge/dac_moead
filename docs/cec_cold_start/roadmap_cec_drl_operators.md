@@ -149,7 +149,7 @@ Num subconjunto pequeno das instâncias de teste:
 | **Área sob a curva de HV até 30%** | Média do HV do arquivo (limites da instância, D5; referência (1, 1)) a cada decisão até 300 mil avaliações | Métrica principal: efeito do cold-start (D6) |
 | **HV com 300 mil e 1 milhão** | Mesma régua, no ponto | Secundárias: início da busca e qualidade final (D6) |
 | **HV usual por execução** | Extremos das frentes das configurações na mesma execução, referência 1,1 | Apêndice: mostra que a conclusão não depende da régua |
-| **IGD e IGD+** | Distância média de cada ponto da frente de referência ao ponto mais próximo da frente obtida. A referência é por execução: as não dominadas das frentes das 6 configurações na mesma execução (mesmo vento). Limites da D5 | Complementar ao HV, nas paradas da D23 (D27) |
+| **IGD** | Distância média de cada ponto da frente de referência ao ponto mais próximo da frente obtida. A referência é por execução: as não dominadas das frentes das 6 configurações na mesma execução (mesmo vento). Limites da D5 | Complementar ao HV, nas paradas da D23 (D27) |
 | **Spacing** | Schott | Uniformidade |
 | **Curva de HV** | HV em função das avaliações | Efeito do cold-start (início da curva) e qualidade *anytime* |
 | **Uso dos operadores** | Frequência de cada par ao longo das avaliações | Interpretação da política |

@@ -34,7 +34,7 @@ cd scripts
 | `<semente>` | Inteiro; padrão: o relógio. Vai para o `log.txt` |
 | `<controlador>` | `fixed` (padrão), `random` (sorteia um dos 9 pares a cada 2.000 avaliações), `dqn` (início aleatório + Double DQN) ou `dual` (Dual-Agent); os dois últimos precisam de Python com PyTorch ([guia_execucao.md](docs/guia_execucao.md#61-agente-em-python)) |
 
-O resultado é o arquivo Pareto global, salvo em 25.000, a cada 50.000 avaliações até 300.000 e a cada 100.000 depois, em `dataset/result/<inst>/<configuração>/<run>/`, junto com o `decisions.csv` (estado, recompensa e par de cada decisão). Ao fim de cada instância, `dataset/result/<inst>/hv_<configuração>.csv` reúne o HV de cada execução a cada 2.000 avaliações. O orçamento é de 1.000.000 avaliações (~4 min na instância A).
+O resultado é o arquivo Pareto global, salvo em 25.000, a cada 50.000 avaliações até 300.000 e a cada 100.000 depois, em `dataset/result/<inst>/<configuração>/<run>/`, junto com o `decisions.csv` (estado, recompensa e par de cada decisão). Ao fim de cada instância, `dataset/result/<inst>/hv/` reúne o HV de cada execução a cada 2.000 avaliações, e `dataset/result/<inst>/igd/`, o IGD nos pontos de parada. O orçamento é de 1.000.000 avaliações (~4 min na instância A).
 
 ---
 
@@ -64,7 +64,7 @@ O resultado é o arquivo Pareto global, salvo em 25.000, a cada 50.000 avaliaç�
 │   ├── main.sh                    # Para cada instância do lote, roda as 6 configurações × 20 execuções
 │   └── smaller_scripts/moead.sh   # Uma execução de uma configuração
 ├── dataset/
-│   ├── result/<inst>/             # Saída dos lotes (não versionada): hv_<configuração>.csv, runs.csv e <configuração>/<run>/
+│   ├── result/<inst>/             # Saída dos lotes (não versionada): hv/, igd/, runs.csv e <configuração>/<run>/
 │   └── reference/moead/           # Resultados de referência (A, 172, 240, 456), não comparáveis com o código atual
 ├── docs/                          # Documentação (tabela acima)
 ├── src/agent/agent.py             # Agente DRL (Double DQN, tabular e Dual-Agent) dos controladores dqn e dual

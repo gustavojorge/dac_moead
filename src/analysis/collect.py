@@ -36,7 +36,8 @@ def collect(instance_dir, expected_runs, budget):
                 hv_rows.append([run] + [hv_at(rows, e, budget) for e in grid])
 
         if hv_rows:
-            with open(instance_dir / f"hv_{configuration}.csv", "w", newline="") as f:
+            (instance_dir / "hv").mkdir(exist_ok=True)
+            with open(instance_dir / "hv" / f"hv_{configuration}.csv", "w", newline="") as f:
                 writer = csv.writer(f)
                 writer.writerow(["run"] + grid)
                 writer.writerows(hv_rows)
@@ -47,13 +48,13 @@ def collect(instance_dir, expected_runs, budget):
         writer.writerows(run_rows)
 
     missing = [f"{r['configuration']}/{r['run']}" for r in run_rows if r["decisions"] == 0]
-    print(f"{instance_dir.name}: {len(run_rows) - len(missing)} de {len(run_rows)} execuções completas; HV a cada {STEP} avaliações em hv_<configuração>.csv")
+    print(f"{instance_dir.name}: {len(run_rows) - len(missing)} de {len(run_rows)} execuções completas; HV a cada {STEP} avaliações em hv/hv_<configuração>.csv")
     if missing:
         print(f"  faltando ou com erro: {', '.join(missing)}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Gera, para cada instância, hv_<configuração>.csv (uma linha por execução, uma coluna a cada 2.000 avaliações) e runs.csv")
+    parser = argparse.ArgumentParser(description="Gera, para cada instância, hv/hv_<configuração>.csv (uma linha por execução, uma coluna a cada 2.000 avaliações) e runs.csv")
     parser.add_argument("instance_dirs", nargs="+", type=Path, help="pastas dataset/result/<instância>")
     parser.add_argument("--runs", type=int, default=20, help="execuções esperadas por configuração")
     parser.add_argument("--budget", type=int, default=1000000, help="orçamento de avaliações das execuções")

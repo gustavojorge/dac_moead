@@ -30,7 +30,7 @@ Registro das decisões tomadas para o MDP do [roadmap](roadmap_cec_drl_operators
 | D24 | Revisão depois do piloto da fase 5: 4 configurações (entra a DQN sem mitigação), aquecimento aleatório de 5%, recompensa por posto e ordem sorteada da primeira rodada do tabular | 2026-12-11 | ✅ Revista na D26 |
 | D25 | Terceiro crossover: `windstrip` (Block Swap numa faixa paralela ao vento) entra nas ações, que passam a 3 × 3 = 9 pares; provisório, até a validação em duas instâncias de desenvolvimento | 2026-12-11 | ✅ Decidida e aplicada (provisória) |
 | D26 | Configurações sem agente: três pares fixos (`onepoint` + `random`, `blockswap` + `worst`, `windstrip` + `worst`), totalizando 6 configurações; os grupos da análise passam a ser a tese, o cold start e o agente contra os pares fixos | 2026-12-11 | ✅ Decidida e aplicada |
-| D27 | IGD e IGD+ como métricas complementares: frente salva em 14 pontos (25 mil a 1 milhão), referência por execução (as 6 configurações no mesmo vento), limites da D5; entram na tabela de paradas da D23 | 2026-12-11 | ✅ Decidida e aplicada |
+| D27 | IGD como métrica complementar: frente salva em 14 pontos (25 mil a 1 milhão), referência por execução (as 6 configurações no mesmo vento), limites da D5; entram na tabela de paradas da D23 | 2026-12-11 | ✅ Decidida e aplicada |
 
 ---
 
@@ -1536,16 +1536,16 @@ Seis configurações em vez de quatro: cerca de 50% a mais de tempo de processam
 ### Implementação
 
 - [moead.sh](../../scripts/smaller_scripts/moead.sh): as configurações `sem_agente_onepoint_random`, `sem_agente_blockswap_worst` e `sem_agente_windstrip_worst`; [main.sh](../../scripts/main.sh) roda as 6.
-- [collect.py](../../src/analysis/collect.py): gera `hv_<configuração>.csv` para as 6.
+- [collect.py](../../src/analysis/collect.py): gera `hv/hv_<configuração>.csv` para as 6.
 - [ablation.py](../../src/analysis/ablation.py): configurações `1b_blockswap_worst` e `1w_windstrip_worst` e as comparações do Dual-Agent com os três pares fixos.
 
 ---
 
-## D27. IGD e IGD+ como métricas complementares
+## D27. IGD como métrica complementar
 
 ### Decisão
 
-Além do HV, o artigo reporta o **IGD** e o **IGD+**, a pedido do orientador, como métricas complementares. Eles entram na tabela de paradas da [D23](#d23-resultados-e-análise-estatística), ao lado do HV, com o mesmo Wilcoxon pareado sobre as instâncias em cada parada. O HV continua sendo a métrica principal.
+Além do HV, o artigo reporta o **IGD**, a pedido do orientador, como métrica complementar. Ele entra na tabela de paradas da [D23](#d23-resultados-e-análise-estatística), ao lado do HV, com o mesmo Wilcoxon pareado sobre as instâncias em cada parada. O HV continua sendo a métrica principal.
 
 | Item | Como é |
 |---|---|
@@ -1553,8 +1553,7 @@ Além do HV, o artigo reporta o **IGD** e o **IGD+**, a pedido do orientador, co
 | Frente de referência | **Uma por execução:** as soluções não dominadas da união das frentes das **6 configurações na mesma execução**, em todos os pontos |
 | Normalização | Os limites da instância no vento da execução (D5), os mesmos do HV, e não os extremos da frente de referência |
 | IGD | Média, sobre os pontos da referência, da distância euclidiana ao ponto mais próximo da frente obtida. Menor é melhor |
-| IGD+ | Igual, mas a distância só conta o quanto a frente obtida é pior que o ponto da referência em cada objetivo, $\sqrt{\sum_i \max(a_i - r_i, 0)^2}$. Corrige o caso em que o IGD favorece uma frente dominada |
-| Saída | `dataset/result/<instância>/igd_<configuração>.csv` e `igdplus_<configuração>.csv`: 20 linhas (execuções) × 14 colunas (pontos) |
+| Saída | `dataset/result/<instância>/igd/igd_<configuração>.csv`: 20 linhas (execuções) × 14 colunas (pontos) |
 
 ### Por que assim
 
@@ -1576,9 +1575,6 @@ Nas frentes do piloto da instância A (4 configurações, 20 execuções, sem o 
 
 O cálculo levou cerca de 6 s por instância. O programa grava a frente em 25 mil (conferido com orçamento reduzido).
 
-### Referências
-
-- IGD+: H. Ishibuchi, H. Masuda, Y. Tanigaki, Y. Nojima. *Modified distance calculation in generational distance and inverted generational distance*. EMO 2015. Não conferido no texto completo.
 
 ---
 
