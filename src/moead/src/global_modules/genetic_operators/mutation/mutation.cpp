@@ -81,6 +81,13 @@ void mutationAux(Solution &solution, int zone){
 void mutation(Solution &solution){
   
   int i = rand() % solution.turbines.size();
+
+  // A zone without turbines or without free foundations has no valid swap: the solution is left unchanged and not evaluated
+  int occupied = solution.turbines[i].size();
+  if(occupied == 0 || occupied >= (int) solution.grid[i].size()){
+    return;
+  }
+
   mutationAux(solution, i);
 
   evaluate_and_register(solution);
