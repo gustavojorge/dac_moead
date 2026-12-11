@@ -8,6 +8,9 @@
 #include <random>
 #include <chrono>
 #include <map>
+#include <vector>
+#include <cmath>
+#include <stdexcept>
 using namespace std;
 
 vector<vector<Foundation>> foundations(3);
@@ -42,6 +45,51 @@ vector<int> turbines_per_zone;
 extern int walk_length;
 extern float percent_neighbors;
 
+const float CURVE_SPEED_TOLERANCE = 1e-3;
+
+// Reads a turbine curve (wind speed, power, thrust coefficient) and returns the values at wind_speed:
+// the row with the same speed (within CURVE_SPEED_TOLERANCE), the linear interpolation between the two
+// surrounding rows, or the first or last row when wind_speed is outside the table
+static void read_turbine_curve(const string &path, float wind_speed, float &curve_power, float &curve_thrust){
+    ifstream curve(path);
+
+    if(curve.fail()){
+        cout << "ERROR: '/instances/wtg' not found" << endl;
+        throw invalid_argument("'/instances/wtg' not found");
+    }
+
+    vector<float> speeds, powers, thrusts;
+    float s, p, c;
+    while(curve >> s >> p >> c){
+        speeds.push_back(s);
+        powers.push_back(p);
+        thrusts.push_back(c);
+    }
+
+    if(wind_speed <= speeds.front() + CURVE_SPEED_TOLERANCE){
+        curve_power = powers.front();
+        curve_thrust = thrusts.front();
+        return;
+    }
+
+    for(int k = 0; k + 1 < (int) speeds.size(); k++){
+        if(fabs(speeds[k + 1] - wind_speed) <= CURVE_SPEED_TOLERANCE){
+            curve_power = powers[k + 1];
+            curve_thrust = thrusts[k + 1];
+            return;
+        }
+        if(speeds[k + 1] > wind_speed){
+            float w = (wind_speed - speeds[k]) / (speeds[k + 1] - speeds[k]);
+            curve_power = powers[k] + w * (powers[k + 1] - powers[k]);
+            curve_thrust = thrusts[k] + w * (thrusts[k + 1] - thrusts[k]);
+            return;
+        }
+    }
+
+    curve_power = powers.back();
+    curve_thrust = thrusts.back();
+}
+
 void get_instance_info(int argc, char* argv[]){
     cout << fixed << setprecision(12);
 
@@ -61,11 +109,8 @@ void get_instance_info(int argc, char* argv[]){
     string _, strX, strY, strCost;
     string zone;
 
-    string strWind = "0.0";
-    string strPow, strTC;
 
 
-    cout << argc << endl;
     if(argc > 1 && argc < 5){
         instance = (string) argv[1];
     } else if(argc >= 5){
@@ -158,46 +203,8 @@ void get_instance_info(int argc, char* argv[]){
         file.close();
     }
 
-    file.open(pathFolders + "/instances/wtg/" + "NREL-10-179.txt");
-
-    if(file.fail()){
-        cout << "ERROR: '/instances/wtg' not found" << endl;
-        throw invalid_argument("'/instances/wtg' not found");
-    }
-
-    while(file.good() && stof(strWind) != wind){
-        file >> strWind >> strPow >> strTC;
-
-        if(stof(strWind) > wind){
-            powerFxd = (power + stof(strPow))/2.0;
-            tcFxd = (tcFxd + stof(strTC))/2.0;
-            break;
-        }
-        
-        powerFxd = stof(strPow);
-        tcFxd = stof(strTC);
-    }
-
-    file.close();
-
-    file.open(pathFolders + "/instances/wtg/" + "NREL-15-240.txt");
-
-    strWind = "0.0";
-
-    while(file.good() && stof(strWind) != wind){
-        file >> strWind >> strPow >> strTC;
-
-        if(stof(strWind) > wind){
-            power = (power + stof(strPow))/2.0;
-            thrust_coef= (thrust_coef + stof(strTC))/2.0;
-            break;
-        }
-        
-        power = stof(strPow);
-        thrust_coef = stof(strTC);
-    }
-
-    file.close();
+    read_turbine_curve(pathFolders + "/instances/wtg/" + "NREL-10-179.txt", wind, powerFxd, tcFxd);
+    read_turbine_curve(pathFolders + "/instances/wtg/" + "NREL-15-240.txt", wind, power, thrust_coef);
 
     file.open(pathFolders + "/instances/site/" + instance + "/fixed_wf.txt");
 

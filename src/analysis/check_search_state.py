@@ -39,7 +39,7 @@ def bounds(instance, instances_dir, wind):
     w = f32(wind)
     cube = w * w * w
     mobile_power = f32(curve_power(instances_dir / "wtg" / "NREL-15-240.txt", w))
-    fixed_power = f32(curve_power(instances_dir / "wtg" / "NREL-10-179.txt", w, previous_default=0.0))
+    fixed_power = f32(curve_power(instances_dir / "wtg" / "NREL-10-179.txt", w))
     fixed = sum(1 for line in open(folder / "fixed_wf.txt") if line.strip())
     power_max = 0.6127 * cube * sum(quota) * mobile_power + fixed * (0.6127 * cube * fixed_power)
     return cost_min, cost_max, 0.0, power_max

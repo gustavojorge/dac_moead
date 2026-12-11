@@ -111,19 +111,22 @@ def float32(value):
     return struct.unpack("f", struct.pack("f", float(value)))[0]
 
 
-def curve_power(path, wind, previous_default=None):
-    previous = 0.0
-    for line in open(path):
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        speed, power = float(parts[0]), float(parts[1])
-        if float32(speed) == float32(wind):
-            return power
-        if speed > wind:
-            return ((previous if previous_default is None else previous_default) + power) / 2.0
-        previous = power
-    return previous
+def curve_values(path, wind, tolerance=1e-3):
+    rows = [tuple(float32(x) for x in line.split()[:3]) for line in open(path) if len(line.split()) >= 3]
+    w = float32(wind)
+    if w <= rows[0][0] + tolerance:
+        return rows[0][1], rows[0][2]
+    for (s0, p0, c0), (s1, p1, c1) in zip(rows, rows[1:]):
+        if abs(s1 - w) <= tolerance:
+            return p1, c1
+        if s1 > w:
+            f = (w - s0) / (s1 - s0)
+            return p0 + f * (p1 - p0), c0 + f * (c1 - c0)
+    return rows[-1][1], rows[-1][2]
+
+
+def curve_power(path, wind):
+    return curve_values(path, wind)[0]
 
 
 def turbines_per_zone(instance, instances_dir):
@@ -145,7 +148,7 @@ def d5_bounds(instance, instances_dir, wind):
     cost_max = sum(sum(sorted(zones[z])[-n:]) for z, n in zip(ids, quota))
     fixed = sum(1 for line in open(folder / "fixed_wf.txt") if line.strip())
     mobile_power = curve_power(instances_dir / "wtg" / "NREL-15-240.txt", wind)
-    fixed_power = curve_power(instances_dir / "wtg" / "NREL-10-179.txt", wind, previous_default=0.0)
+    fixed_power = curve_power(instances_dir / "wtg" / "NREL-10-179.txt", wind)
     power_max = 0.6127 * wind ** 3 * (sum(quota) * mobile_power + fixed * fixed_power)
     return cost_min, cost_max, 0.0, power_max
 

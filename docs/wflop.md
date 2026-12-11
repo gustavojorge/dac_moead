@@ -57,7 +57,7 @@ As instâncias A–J têm um `info.json` com área, número de buracos e opçõe
 | Altura do cubo | 150 m | 119 m |
 | Curva | `wtg/NREL-15-240.txt` | `wtg/NREL-10-179.txt` |
 
-- **Curvas** (`vento potência Ct`): para a velocidade do vento livre $U$, o código lê a potência $P_{\text{curva}}$ (MW) e o coeficiente de empuxo $C_t$ de cada modelo. Se $U$ não estiver na tabela, usa a média entre as linhas vizinhas. Os valores são os mesmos para todas as turbinas do mesmo modelo, porque são lidos com o vento livre, antes do wake.
+- **Curvas** (`vento potência Ct`): para a velocidade do vento livre $U$, o código lê a potência $P_{\text{curva}}$ (MW) e o coeficiente de empuxo $C_t$ de cada modelo. A velocidade é comparada com tolerância de 0,001 m/s; se $U$ não estiver na tabela, os valores são interpolados linearmente entre as linhas vizinhas, e fora da tabela (abaixo de 3 m/s ou acima de 25 m/s) valem os da primeira ou da última linha (problema 5 de [problemas_conhecidos.md](problemas_conhecidos.md)). Os valores são os mesmos para todas as turbinas do mesmo modelo, porque são lidos com o vento livre, antes do wake.
 - **Vento**: um único cenário por execução, com velocidade `wind` (m/s) e direção `angle` (graus; o vetor do vento é $(\cos\theta, \sin\theta)$). Vem da linha de comando ou dos valores padrão, **10 m/s e 30°**. Os arquivos `wind/RVO_*.txt` (rosas dos ventos de sítios offshore holandeses, ex.: HKN = Hollandse Kust Noord) têm a distribuição `ângulo velocidade probabilidade`, mas o sorteio a partir deles está comentado em `instance_info.cpp` (problema 1 de [problemas_conhecidos.md](problemas_conhecidos.md)).
 
 ---
